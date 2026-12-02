@@ -55,7 +55,8 @@
 #classic .cl > .cl-section--about,
 #classic .cl > .cl-section--activities,
 #classic .cl > .cl-section--projects,
-#classic .cl > .cl-section--skills {
+#classic .cl > .cl-section--skills,
+#classic .cl > .cl-section--guestbook {
   /* Yan boşluk: 20px + çentik payı */
   width: min(100% - 40px - var(--safe-l) - var(--safe-r), var(--cl-w));
   margin-inline: auto;
@@ -306,6 +307,12 @@
 
   #classic .cl-nav {
     min-width: 0;
+    gap: 2px;
+  }
+
+  /* Sekiz bağlantı HUD'un solundaki şeride sığsın: yan dolgu biraz daralır */
+  #classic.cl-root .cl-nav a {
+    padding-inline: 7px;
   }
 }
 
@@ -414,6 +421,30 @@
   line-height: 1.3;
 }
 
+/* "Ne arıyorum" satırı: yeşil kareli küçük pixel künye (girişte ve iletişim kutusunda) */
+#classic .cl-seeking {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 4px 12px 5px;
+  border: 3px solid var(--green-dark);
+  background: rgba(79, 166, 106, 0.18);
+  color: #d4f5dd;
+  font-family: var(--cl-head);
+  font-size: var(--fs-md);
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+#classic .cl-seeking-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--green);
+  box-shadow: 2px 2px 0 var(--green-dark);
+}
+
 #classic .cl-loc {
   display: flex;
   align-items: center;
@@ -499,6 +530,7 @@
 #classic .cl > .cl-section--activities,
 #classic .cl > .cl-section--projects,
 #classic .cl > .cl-section--skills,
+#classic .cl > .cl-section--guestbook,
 #classic .cl-two {
   margin-top: var(--cl-sec);
 }
@@ -684,15 +716,15 @@
   transform-origin: center;
 }
 
-/* Kareye yakın kapak (grafik): kırpılmadan tamamı görünür, yanlarda açık zemin kalır (classic.js .is-contain ekler) */
-#classic .cl-cover:has(img.is-contain) {
-  background: #fff;
-}
-
+/* Kareye yakın kapak (grafik): kırpılmadan tamamı görünür (classic.js .is-contain ekler). Yanlarda kalan boşluk
+   görselin kendi zemin rengiyle dolar: classic.js sol üst pikseli okuyup --cl-cover-bg olarak yazar
+   (beyaz matplotlib grafiklerinde beyaz, koyu piksel kapakta kendi koyu zemini). */
 #classic .cl-cover img.is-contain {
   object-fit: contain;
-  object-position: center;
-  transform-origin: center;
+  /* 16:9 kutuda yalnızca yatay ortalanır; öne çıkan kartın uzun kapak sütununda grafik üstte, rozetin altında durur */
+  object-position: center top;
+  transform-origin: center top;
+  background: var(--cl-cover-bg, #fff);
 }
 
 @media (hover: hover) {
@@ -1196,44 +1228,6 @@
   max-width: 100%;
 }
 
-/* "Bağlantıyı kopyala": ikincil (küçük, kart zemininde) düğme + yanında durum metni */
-#classic .cl-links li.cl-links-copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: center;
-  gap: 4px 10px;
-}
-
-#classic.cl-root .cl-btn--quiet {
-  position: relative;
-  padding: 6px 10px;
-  background: var(--cl-card);
-  font-size: var(--fs-sm);
-  box-shadow:
-    inset -3px -3px 0 var(--cream-dark),
-    2px 2px 0 var(--cl-hard);
-}
-
-/* Dokunma hedefi: 39 → 45px */
-#classic.cl-root .cl-btn--quiet::after {
-  content: '';
-  position: absolute;
-  inset: -6px -3px;
-}
-
-/* Kart zemininde: yeşil 5,3:1, hata kırmızısı 6,5:1 (metnin kendisi de durumu söyler) */
-#classic .cl-link-status {
-  color: var(--green-dark);
-  font-family: var(--cl-head);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-ui);
-}
-
-#classic .cl-link-status.is-error {
-  color: var(--danger);
-}
-
 /* ---------- Projeye doğrudan bağlantı (?proje=<id>): gidilen kart ---------- */
 
 /* Kart yapışkan çubuğun altında kalmasın (bölümlerle aynı pay) */
@@ -1309,6 +1303,22 @@
   #classic .cl-card--feat .cl-find li {
     font-size: var(--cl-fs-body);
     line-height: 1.4;
+  }
+}
+
+/* Son satırda tek kalan kart (classic.js .cl-card--wide ekler): tam genişlik, görsel solda */
+@media (min-width: 821px) {
+  #classic .cl-card--wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+
+  #classic .cl-card--wide .cl-cover {
+    flex: 0 0 40%;
+    aspect-ratio: auto;
+    min-height: 240px;
+    border-right: 4px solid var(--wood-dark);
+    border-bottom: 0;
   }
 }
 
@@ -1714,8 +1724,38 @@
   color: #9fe0b2;
 }
 
+/* İki sütun: solda çağrı ve not, sağda e-posta ve bağlantıların çerçeveli kutusu (sağ yarı boş kalmaz) */
+#classic .cl-contact {
+  display: grid;
+  gap: 28px;
+}
+
+#classic .cl-contact-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px 22px 22px;
+  border: 4px solid var(--wood-dark);
+  background: var(--bg-light);
+  box-shadow:
+    inset -4px -4px 0 rgba(0, 0, 0, 0.22),
+    6px 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+#classic .cl-contact-side .cl-seeking,
+#classic .cl-contact-side .cl-mail-row,
 #classic .cl-contact .cl-actions {
-  margin-top: 22px;
+  margin-top: 0;
+}
+
+@media (min-width: 821px) {
+  #classic .cl-contact {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 48px;
+  }
 }
 
 #classic .cl-foot-note {
@@ -1869,6 +1909,7 @@
     animation: cl-in var(--cl-t-med) var(--cl-ease) var(--hi-name) backwards;
   }
 
+  #classic .cl-hero.is-intro .cl-seeking,
   #classic .cl-hero.is-intro .cl-tagline {
     animation: cl-in var(--cl-t-med) var(--cl-ease) var(--hi-rest) backwards;
   }
@@ -2297,7 +2338,8 @@ body.is-classic.cl-lb-open {
   #classic .cl > .cl-section--about,
   #classic .cl > .cl-section--activities,
   #classic .cl > .cl-section--projects,
-  #classic .cl > .cl-section--skills {
+  #classic .cl > .cl-section--skills,
+  #classic .cl > .cl-section--guestbook {
     width: min(100% - 28px - var(--safe-l) - var(--safe-r), var(--cl-w));
   }
 
@@ -2379,6 +2421,204 @@ body.is-classic.cl-lb-open {
 
   #classic.cl-root .cl-nav a {
     padding: 4px 10px;
+  }
+}
+
+/* ---------- Okuma metni ----------
+   Uzun paragraflar okunaklı sistem yazısıyla dizilir; başlıklar, menü, rozetler, etiketler ve düğmeler pixel kalır.
+   (Yazdırılan CV zaten kendi sistem yazısını kullanır.) Satır uzunluğu --cl-measure (~70 karakter). */
+#classic.cl-root {
+  --cl-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+#classic .cl-prose p,
+#classic .cl-tagline,
+#classic .cl-card-sum,
+#classic .cl-find li,
+#classic .cl-tl-note,
+#classic .cl-roles-note,
+#classic .cl-contact-note,
+#classic .cl-link-note,
+#classic.cl-root .cl-foot p,
+#classic .gb-invite-text {
+  font-family: var(--cl-text);
+  letter-spacing: normal;
+}
+
+#classic .cl-prose p {
+  max-width: var(--cl-measure);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+#classic .cl-tagline {
+  max-width: 38em;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+#classic .cl-card-sum,
+#classic .cl-find li,
+#classic .cl-card--feat .cl-card-sum,
+#classic .cl-card--feat .cl-find li,
+#classic .cl-tl-note,
+#classic .cl-roles-note {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+#classic .cl-contact-note {
+  max-width: 34em;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+#classic .cl-link-note,
+#classic .gb-invite-text {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#classic.cl-root .cl-foot p {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#classic.cl-root .cl-foot .cl-foot-note {
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 900px) {
+  #classic .cl-card--feat .cl-card-sum,
+  #classic .cl-card--feat .cl-find li {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (max-width: 640px) {
+  #classic .cl-prose p {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  #classic .cl-tagline,
+  #classic .cl-contact-note {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+/* ---------- Dokunmatik ekran: dokunma hedefleri en az 44px ----------
+   Masaüstünde görünüm değişmez; yalnızca kaba işaretçide (ya da telefon genişliğinde) kutular uzar. */
+@media (pointer: coarse), (max-width: 640px) {
+  #classic.cl-root .cl-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  #classic.cl-root .cl-chip,
+  #classic.cl-root .cl-tag-btn,
+  #classic .cl-tags li:not(.cl-tags-btn) {
+    min-height: 44px;
+  }
+
+  /* Kısa etiketli süzgeç (ör. "İHA") da en az 44px geniş */
+  #classic.cl-root .cl-chip,
+  #classic.cl-root .cl-tag-btn,
+  #classic .cl-tags li:not(.cl-tags-btn) {
+    min-width: 44px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  #classic .cl-tags li:not(.cl-tags-btn) {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* "Devamını göster": kutu 44px, alt çizgi metnin hemen altında kalır */
+  #classic.cl-root .cl-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: -10px;
+    margin-bottom: -6px;
+    padding: 0 2px;
+    border-bottom: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+
+/* ---------- Telefon girişi: fotoğraf adın yanında, ilk ekranda sonraki bölüm görünsün ---------- */
+@media (max-width: 640px) {
+  #classic .cl-hero {
+    padding: 18px 0 70px;
+  }
+
+  #classic .cl-hero-in {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 0;
+  }
+
+  /* Metin kutusunun çocukları doğrudan ızgaraya yerleşir: ad ve unvan fotoğrafın yanında, kalanı altta */
+  #classic .cl-hero-text {
+    display: contents;
+  }
+
+  #classic .cl-hero-text > * {
+    grid-column: 1 / -1;
+  }
+
+  #classic .cl-photo {
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 84px;
+    height: 84px;
+    margin: 4px 10px 10px 4px;
+    border-width: 3px;
+    box-shadow:
+      0 0 0 3px var(--cream),
+      0 0 0 6px var(--wood-dark),
+      6px 6px 0 6px rgba(0, 0, 0, 0.55);
+  }
+
+  #classic .cl-hero-in:has(.cl-photo) .cl-name,
+  #classic .cl-hero-in:has(.cl-photo) .cl-title {
+    grid-column: 2;
+  }
+
+  #classic .cl-name {
+    align-self: end;
+    font-size: 2rem;
+  }
+
+  #classic .cl-title {
+    align-self: start;
+    margin-top: 4px;
+    font-size: 1.25rem;
+  }
+
+  #classic .cl-seeking {
+    justify-self: start;
+    margin-top: 16px;
+    font-size: var(--fs-sm);
+  }
+
+  #classic .cl-tagline {
+    margin-top: 10px;
+  }
+
+  #classic .cl-loc {
+    margin-top: 8px;
+  }
+
+  #classic .cl-hero .cl-actions {
+    margin-top: 14px;
+    gap: 10px;
   }
 }
 
@@ -2524,6 +2764,13 @@ body.is-classic.cl-lb-open {
     line-height: 1.25;
   }
 
+  #classic .cl-cv-seeking {
+    margin-top: 2pt;
+    font-size: 9.5pt;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
   /* İki sütunlu küçük ızgara: adresler alt alta hizalanır */
   #classic .cl-cv-contact {
     display: grid;
@@ -2551,16 +2798,23 @@ body.is-classic.cl-lb-open {
     margin-top: var(--cv-gap-sec);
   }
 
-  /* Geniş sütun solda (okuma yönünün başı), iki satırı da kaplar; dar sütun: üstte Hakkımda, altında kalanlar */
-  #classic .cl-cv-main {
-    grid-column: 1;
-    grid-row: 1 / -1;
+  /* Hakkımda iki sütunun üstünde tam genişlikte kısa bir özet satırıdır (az satır tutar; tek sayfaya sığar).
+     Altında geniş sütun solda (Deneyim/Projeler/Aktiviteler), dar sütun sağda. */
+  #classic .cl-cv-about {
+    grid-column: 1 / -1;
+    grid-row: 1;
     min-width: 0;
   }
 
-  #classic .cl-cv-about,
+  #classic .cl-cv-main {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+
   #classic .cl-cv-side {
     grid-column: 2;
+    grid-row: 2;
     min-width: 0;
   }
 

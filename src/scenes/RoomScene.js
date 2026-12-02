@@ -3,6 +3,7 @@ import { emit, on, SECTIONS } from '../bridge.js';
 import { pick } from '../i18n.js';
 import { sfx } from '../audio.js';
 import { isUILocked } from '../ui/index.js';
+import { createEdgeArrows } from '../ui/edge-arrows.js';
 import content from '../content/content.js';
 import { FLAVOR, LABELS, TOUR_END, introLines, visitorRef } from '../content/game-text.js';
 import {
@@ -22,6 +23,10 @@ import {
 } from '../game/room.js';
 import { PLAYER_TEXTURE, PLAYER_SCALE, PLAYER_ORIGIN, PLAYER_CELL, PLAYER_FRAMES, PLAYER_ANIMS, PLAYER_STILL } from '../game/player-frames.js';
 import { registerCatAnims, createCatSprite, setCatPose, catHasAnim, CAT_SCALE, CAT_WALK_STEP, CAT_WALK_STEP_DOWN, CAT_WALK_STEP_UP } from '../game/cat-anims.js';
+import { createPlantGrowth, waterPlants } from '../game/plant.js';
+import { createCatAI } from '../game/cat-ai.js';
+import { createTimeOfDay } from '../game/time-of-day.js';
+import { createIdle } from '../game/idle.js';
 
 const SPEED = 55;
 const CAT_SPEED = 22;
@@ -61,12 +66,16 @@ export default class RoomScene extends Phaser.Scene {
     this.add.image(0, 0, 'room').setOrigin(0).setDisplaySize(ROOM_W, ROOM_H).setDepth(0);
 
     this.createProps();
+    createPlantGrowth(this); // saksılardaki büyüme katmanları (src/game/plant.js)
     this.createAtmosphere();
     this.createLights();
     this.createLighting();
     this.createPlayer();
     this.createCat();
+    this.catAI = createCatAI(this); // Fırfır: müzik, masa, pencere (src/game/cat-ai.js)
+    this.idle = createIdle(this); // girdisiz kalınca karakterin kendi etkinliği (src/game/idle.js)
     this.createMarkers();
+    this.createEdgeArrows();
     this.createInput();
     this.createBridge();
 
@@ -74,6 +83,7 @@ export default class RoomScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.fitCamera, this);
       this.unsubscribe.forEach((off) => off());
+      this.arrows?.destroy();
     });
     this.fitCamera();
 
@@ -223,17 +233,9 @@ export default class RoomScene extends Phaser.Scene {
     });
   }
 
+  // Gün saati, pencere gökyüzü, gece ışıkları, mevsim ve hava: src/game/time-of-day.js
   createLighting() {
-    if (this.phase !== 'night') return;
-    this.add
-      .rectangle(0, 0, ROOM_W, ROOM_H, 0x4a4f9a, 0.6)
-      .setOrigin(0)
-      .setBlendMode(Phaser.BlendModes.MULTIPLY)
-      .setDepth(9000);
-    const glow = (x, y, tint, scale) =>
-      this.add.image(x, y, 'glow').setTint(tint).setScale(scale).setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD).setDepth(9001);
-    glow(51, 27, 0x7fe0e0, 0.9); // monitörler
-    glow(143, 20, 0x9fb4ff, 0.9); // pencere
+    this.timeOfDay = createTimeOfDay(this);
   }
 
   createPlayer() {
@@ -535,6 +537,71 @@ export default class RoomScene extends Phaser.Scene {
     this.prompt = this.add.image(0, 0, 'keyE').setOrigin(0.5, 1).setDepth(UI_DEPTH + 1).setVisible(false);
   }
 
+  // Ekran dışındaki ipuçlarına (açılmamış bölüm "!"leri, defter, arcade) kenar okları. Dokunmatik telefonda
+  // oda ekrana sığmaz; masaüstünde/yatayda oda tümüyle görünür ve ok çıkmaz.
+  createEdgeArrows() {
+    const root = document.getElementById('ui');
+    const icon = (key) => {
+      const frame = this.textures.get(key).get();
+      return { src: this.textures.getBase64(key), w: frame.width, h: frame.height };
+    };
+    this.edgeTargets = INTERACTABLES.filter((it) => (it.kind === 'panel' || it.icon) && this.available(it)).map((it) => ({
+      it,
+      icon: icon(it.icon || 'mark'),
+    }));
+    this.arrows = root ? createEdgeArrows(root, { onPick: (id) => this.goToItem(id) }) : null;
+  }
+
+  updateEdgeArrows() {
+    const arrows = this.arrows;
+    if (!arrows) return;
+    if (this.inputBlocked || this.focus) {
+      arrows.hide();
+      return;
+    }
+    const cam = this.cameras.main;
+    const view = cam.worldView;
+    const rect = this.game.canvas.getBoundingClientRect();
+    const k = (rect.width / this.scale.width) * cam.zoom;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const top = Math.max(this.hudBottom || 0, rect.top) + 4;
+    const edge = 6; // ok ucu ekran kenarından bu kadar içeride
+    const items = [];
+    for (const { it, icon } of this.edgeTargets) {
+      if (it.kind === 'panel' && this.visited.has(it.id)) continue;
+      // İpucu simgesinin ortası (simge "mark" noktasının üstünde durur)
+      const sx = rect.left + (it.mark.x - view.x) * k;
+      const sy = rect.top + (it.mark.y - icon.h / 2 - view.y) * k;
+      const mx = (icon.w / 2) * k;
+      const my = (icon.h / 2) * k;
+      const offX = sx + mx < 0 ? 'left' : sx - mx > W ? 'right' : '';
+      // Üstte: simge HUD'ın üstünde ya da bir HUD kutusunun altında kalıyorsa (yarısı örtülü) ekran dışı sayılır
+      const iconTop = sy - my;
+      const underHud = (this.hudRects || []).some((r) => iconTop < r.bottom && sx + mx > r.left && sx - mx < r.right);
+      const offY = sy + my < top || underHud ? 'top' : iconTop > H ? 'bottom' : '';
+      if (!offX && !offY) continue;
+      if (offX) items.push({ id: it.id, icon, side: offX, x: offX === 'left' ? edge : W - edge, y: Phaser.Math.Clamp(sy, top + 26, H - 30) });
+      else items.push({ id: it.id, icon, side: offY, x: Phaser.Math.Clamp(sx, 30, W - 30), y: offY === 'top' ? top : H - edge });
+    }
+    // Aynı kenardaki oklar üst üste binmesin (en az 46px arayla dizilir)
+    for (const side of ['left', 'right']) {
+      const list = items.filter((i) => i.side === side).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < list.length; i++) list[i].y = Math.max(list[i].y, list[i - 1].y + 46);
+    }
+    arrows.update(items);
+  }
+
+  // Kenar okuna dokunuldu: eşyaya dokunmakla aynı (yürür, varınca inceler)
+  goToItem(id) {
+    if (this.inputBlocked) return;
+    const target = this.edgeTargets.find((t) => t.it.id === id)?.it;
+    if (!target) return;
+    this.touchUser = true;
+    if (this.pose) this.standUp(); // yatakta uyanıyorsa yol uyanış bitince yürünür (dokunmadaki gibi)
+    this.walkTo(target.stand, () => this.trigger(target));
+  }
+
   createInput() {
     const K = Phaser.Input.Keyboard.KeyCodes;
     // enableCapture=false: HTML arayüzündeki tuş davranışlarını bozma
@@ -555,6 +622,7 @@ export default class RoomScene extends Phaser.Scene {
       on('ui:lock', ({ locked }) => {
         this.locked = !!locked;
         if (this.locked) return;
+        this.fitCamera(); // HUD açılış ekranı/klasik görünüm sırasında ölçülemez: oda görününce yeniden ölç
         this.cooldownUntil = this.time.now + 250;
         if (this.introPending) {
           this.introPending = false;
@@ -594,14 +662,18 @@ export default class RoomScene extends Phaser.Scene {
     // Dar (dikey) ekranda oda sığmaz; yüksekliğe göre büyüt, kamera karakteri izlesin
     // Ayrılan pay gerçek HUD yüksekliğine göre ölçülür (üst çubuk + keşif kutusu)
     const portrait = width < 600 && height > width;
-    let hudBottom = 0;
-    if (portrait) {
-      const hud = document.querySelector('.hud-top');
-      const measured = hud ? hud.getBoundingClientRect().bottom : 0;
-      hudBottom = Math.max(measured, 90);
-    }
-    const tall = width < 600 ? Math.min(4, Math.floor((height - hudBottom - 6) / ROOM_H)) : 0;
+    // Üst HUD'ın alt kenarı (kenar okları da bunun altında kalır). Ölçülemiyorsa (gizliyken) güvenli pay
+    const hud = document.querySelector('.hud-top');
+    const measured = hud ? hud.getBoundingClientRect().bottom : 0;
+    this.hudBottom = measured;
+    // HUD kutuları (görev defteri, düğme satırı): altlarında kalan ipucu simgesi için kenar oku gösterilir
+    this.hudRects = hud ? [...hud.children].map((child) => child.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0) : [];
+    const hudBottom = portrait ? (measured > 0 ? measured : 90) : 0;
+    // Telefon dikeyde oda yüksekliği HUD'ın altındaki alanı doldurur (en çok 5×: yatayda görünen pay çok daralmasın)
+    const tall = width < 600 ? Math.min(5, Math.floor((height - hudBottom - 6) / ROOM_H)) : 0;
     const zoom = Phaser.Math.Clamp(Math.max(fit, tall), 2, 8);
+    // Oda dikeyde HUD'ın altına tümüyle sığıyorsa kamera dikeyde sabit kalır (karakteri izlemez)
+    this.roomFitsY = portrait && ROOM_H * zoom <= height - hudBottom - 4;
     // Oda ortalandığında HUD'ın altına taşıyorsa odayı aşağı kaydır (ekran pikseli)
     let offY = 0;
     if (portrait) {
@@ -624,7 +696,7 @@ export default class RoomScene extends Phaser.Scene {
     const at = this.flight ? this.flight : { x: this.px, y: this.py };
     return {
       x: vw >= ROOM_W + pad * 2 ? ROOM_W / 2 : Phaser.Math.Clamp(at.x, vw / 2 - pad, ROOM_W + pad - vw / 2),
-      y: vh >= ROOM_H + pad * 2 ? ROOM_H / 2 - (this.roomOffsetY || 0) / zoom :Phaser.Math.Clamp(at.y, vh / 2 - pad, ROOM_H + pad - vh / 2),
+      y: vh >= ROOM_H + pad * 2 || this.roomFitsY ? ROOM_H / 2 - (this.roomOffsetY || 0) / zoom :Phaser.Math.Clamp(at.y, vh / 2 - pad, ROOM_H + pad - vh / 2),
     };
   }
 
@@ -649,7 +721,11 @@ export default class RoomScene extends Phaser.Scene {
       this.focus = null;
       this.cutscene = false;
       const { name, title } = content.profile;
-      emit('dialog:show', { lines: pick(introLines(name, pick(title), visitorRef())), speaker: name });
+      // İki dilin satırları birlikte gönderilir: diyalog açıkken dil değişirse satır yeni dilde çizilir
+      const TITLE = '{{unvan}}';
+      const all = introLines(name, TITLE, visitorRef());
+      const fill = (code) => (all[code] || []).map((line) => line.split(TITLE).join(title && typeof title === 'object' ? title[code] ?? pick(title) : title));
+      emit('dialog:show', { lines: { tr: fill('tr'), en: fill('en') }, speaker: name });
       this.wave();
     };
     if (reduced) {
@@ -693,6 +769,8 @@ export default class RoomScene extends Phaser.Scene {
     this.updateCat(dt, time);
     this.updatePrompt();
     this.updateCamera();
+    this.updateEdgeArrows();
+    this.timeOfDay?.update(time, delta);
   }
 
   get inputBlocked() {
@@ -859,6 +937,11 @@ export default class RoomScene extends Phaser.Scene {
           // Oyuncunun yanına geldi: ona dönüp oturur
           if (Math.abs(this.px - cat.x) > 1) cat.faceLeft = this.px < cat.x;
           this.catSit(time, 4000, 8000);
+        } else if (typeof cat.onArrive === 'function') {
+          // cat-ai.js'in kendi varış işi (müzik dinleme, masaya sıçrama, pencere)
+          const done = cat.onArrive;
+          cat.onArrive = null;
+          done(time);
         } else {
           // Vardı: önce bir süre ayakta durur, sonra ne yapacağına karar verir
           cat.mode = 'idle';
@@ -915,6 +998,7 @@ export default class RoomScene extends Phaser.Scene {
     this.stopCatTween();
     cat.onArrive = null;
     cat.thinkAt = time + 2000;
+    if (this.catAI?.think(time)) return; // masa / pencere / masadan iniş (src/game/cat-ai.js)
     if (cat.mode === 'sleep') {
       // Uyanınca önce gerinir
       this.catStretch(time);
@@ -1091,7 +1175,7 @@ export default class RoomScene extends Phaser.Scene {
   sayOnce(id, speaker) {
     if (this.seen.has(id) || !FLAVOR[id]) return;
     this.seen.add(id);
-    emit('dialog:show', { lines: [pick(FLAVOR[id])], speaker });
+    emit('dialog:show', { lines: [FLAVOR[id]], speaker });
   }
 
   trigger(target) {
@@ -1103,6 +1187,16 @@ export default class RoomScene extends Phaser.Scene {
     switch (target.kind) {
       case 'panel':
         if (target.id === 'contact') sfx('ring');
+        // Fırfır klavyenin üstündeyse: iner; ilk seferde kısa bir şaka, kapanınca projeler açılır
+        if (target.id === 'projects' && this.catAI?.leaveDesk() && !this.seen.has('catDesk')) {
+          this.seen.add('catDesk');
+          const off = on('dialog:closed', () => {
+            off();
+            if (!this.tour) emit('panel:open', { id: target.id });
+          });
+          emit('dialog:show', { lines: [LABELS.catDesk], speaker: content.profile.name });
+          break;
+        }
         emit('panel:open', { id: target.id });
         break;
       case 'overlay':
@@ -1152,8 +1246,15 @@ export default class RoomScene extends Phaser.Scene {
         if (this.anims.exists('water')) this.playOnce('water'); // çizimi yok: yöne dokunmaz
         sfx('water');
         this.fx.drop.emitParticleAt(mark.x, mark.y + 2, 7);
-        this.floatLabel(mark, pick(LABELS.water));
-        this.sayOnce(target.id);
+        {
+          // Farklı bir günde sulanınca çiçekler büyür; o an not yerine büyüme satırı çıkar
+          const grown = waterPlants(this);
+          this.floatLabel(mark, pick(grown.label ?? LABELS.water));
+          if (grown.line) {
+            this.seen.add(target.id);
+            emit('dialog:show', { lines: [grown.line] });
+          } else this.sayOnce(target.id);
+        }
         break;
       case 'cat':
         sfx(this.seen.has('cat') ? 'purr' : 'meow');
@@ -1171,7 +1272,7 @@ export default class RoomScene extends Phaser.Scene {
         this.sayOnce('cat', 'Fırfır');
         break;
       default:
-        emit('dialog:show', { lines: [pick(FLAVOR[target.id])] });
+        emit('dialog:show', { lines: [FLAVOR[target.id]] });
     }
   }
 
@@ -1262,6 +1363,13 @@ export default class RoomScene extends Phaser.Scene {
     if (this.inputBlocked) return;
     if (this.pose) this.standUp();
     if (Math.hypot(this.cat.x - x, this.cat.y - 5 - y) < 8) {
+      // Fırfır masada (sol monitörün önünde): yanında boş kare yok; dokunma bilgisayarı incelemek sayılır.
+      // Bilgisayarın tetikleyicisi kediyi masadan indirir ve şakayı gösterir.
+      const pc = this.catAI?.atDesk() && INTERACTABLES.find((it) => it.id === 'projects' && this.available(it));
+      if (pc) {
+        this.walkTo(pc.stand, () => this.trigger(pc));
+        return;
+      }
       // Fırfır'a dokunuldu: yanına yürü, sonra sev (yürüyor ya da sıçrıyorsa durup oturarak bekler)
       if (this.cat.path || this.cat.mode === 'jump') {
         this.stopCatTween();
@@ -1386,7 +1494,7 @@ export default class RoomScene extends Phaser.Scene {
         await showPanel(id, 5500);
         await wait(300);
       }
-      emit('dialog:show', { lines: [pick(TOUR_END)], speaker: content.profile.name });
+      emit('dialog:show', { lines: [TOUR_END], speaker: content.profile.name });
     } catch (err) {
       if (err !== CANCELLED) throw err;
     } finally {

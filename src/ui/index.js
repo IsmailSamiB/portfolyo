@@ -12,6 +12,7 @@ import S from './strings.js';
 import { loadGame, loadGameWhenIdle, isGameReady, onGameProgress } from '../game-loader.js';
 import content from '../content/content.js';
 import { cleanProjectId } from '../content/game-text.js';
+import { visitInfo } from '../game/visitor.js';
 
 let started = false;
 
@@ -60,6 +61,7 @@ export function initUI() {
   const classicRoot = document.getElementById('classic');
   if (!root || !classicRoot) return;
   started = true;
+  visitInfo(); // ziyaret kaydı her açılışta (klasik görünümde de) bir kez güncellenir
 
   let classicActive = false;
   // Bağlantıyla istenen proje: bir kez kullanılır (klasik görünümde karta gidilir ya da oyunda penceresi açılır).
@@ -186,12 +188,17 @@ export function initUI() {
         if (!linkedProject || classicActive) return;
         const id = takeProject();
         if (isLocked() || hud.isTourActive()) return;
-        emit('panel:open', { id: 'projects', project: id });
-        // Panel açılırken odağı gövdesine alır; odak açılan proje penceresine verilir.
-        const win = root.querySelector('.os-win');
-        if (win) win.focus({ preventScroll: true });
+        openProjectWindow(id);
       }, 0);
     });
+  }
+
+  // Projeler paneli o projenin penceresiyle açılır (doğrudan bağlantı ve açılış ekranındaki bilgi çipi).
+  function openProjectWindow(id) {
+    emit('panel:open', { id: 'projects', project: id });
+    // Panel açılırken odağı gövdesine alır; odak açılan proje penceresine verilir.
+    const win = root.querySelector('.os-win');
+    if (win) win.focus({ preventScroll: true });
   }
 
   // Açılış ekranı senkron çizilir; oyun parçası arkadan yüklenir.

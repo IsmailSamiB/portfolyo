@@ -26,6 +26,7 @@ export function createDialog(root) {
   let pos = 0;
   let timer = null;
   let openedAt = 0;
+  let source = null; // gelen ham satırlar (dil nesneleri olabilir): dil değişince yeniden çözülür
 
   function stopTimer() {
     if (timer !== null) {
@@ -55,11 +56,18 @@ export function createDialog(root) {
     }, CHAR_MS);
   }
 
-  function show(detail) {
-    const raw = detail && detail.lines;
-    const next = (Array.isArray(raw) ? raw : [raw])
+  // Satırlar düz metin, { tr, en } nesnesi ya da { tr: [...], en: [...] } olabilir; seçim o anki dile göre yapılır
+  function resolve(raw) {
+    const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? pick(raw) : raw;
+    return (Array.isArray(value) ? value : [value])
+      .map((line) => (line && typeof line === 'object' ? pick(line) : line))
       .filter((line) => line != null && String(line).trim() !== '')
       .map(String);
+  }
+
+  function show(detail) {
+    const raw = detail && detail.lines;
+    const next = resolve(raw);
     if (!next.length) {
       // Boş diyalog: oyun beklemede kalmasın.
       if (open) close();
@@ -67,6 +75,7 @@ export function createDialog(root) {
       return;
     }
     lines = next;
+    source = raw;
     index = 0;
     const speaker = detail.speaker ? String(detail.speaker) : '';
     speakerEl.textContent = speaker;
@@ -130,6 +139,17 @@ export function createDialog(root) {
   on('lang:changed', () => {
     box.title = pick(S.dialog.next);
     box.setAttribute('aria-label', pick(S.dialog.next));
+    // Açık satır yeni dilde yeniden çizilir (tamamı görünür; daktilo baştan başlamaz)
+    if (!open) return;
+    const next = resolve(source);
+    if (!next.length) return;
+    lines = next;
+    index = Math.min(index, lines.length - 1);
+    stopTimer();
+    chars = Array.from(lines[index]);
+    pos = chars.length;
+    liveEl.textContent = lines[index];
+    paint();
   });
 
   return { close, isOpen: () => open };

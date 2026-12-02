@@ -1,5 +1,7 @@
 // Oyun içi konuşmalar: karşılama, eşyalara bakınca çıkan kısa notlar, tur sonu.
 // Her metin { tr, en } biçimindedir.
+import { visitInfo } from '../game/visitor.js';
+import { plantsThirsty } from '../game/plant.js';
 
 // Başvuru linkine eklenen ?ref=SirketAdi değeri. Sahte cümle yazdırılmasın diye sıkı süzülür:
 // NFKC normalleştirme; yalnızca Latin harfleri (Türkçe dahil), rakam, boşluk, & ' -; nokta yok;
@@ -39,7 +41,55 @@ export function visitorRef() {
   return REF;
 }
 
+// Yeniden gelen ziyaretçiye kısa ve sıcak karşılama; sayılar bu tarayıcıdaki gerçek kayıttan gelir.
+// ?ref ile gelen şirket karşılaması her zaman önceliklidir (introLines içinde).
+export function returnLines(visit, thirsty) {
+  const found = visit.prevSecrets;
+  const total = visit.totalSecrets;
+  let first;
+  if (found >= total) {
+    first = {
+      tr: `Tekrar hoş geldin! Odadaki ${total} sırrın hepsini bulmuştun; bu sefer keyfine bak.`,
+      en: `Welcome back! You’d already found all ${total} secrets, so just enjoy the room this time.`,
+    };
+  } else if (found === 0) {
+    first = {
+      tr: `Tekrar hoş geldin! Odada hâlâ ${total} sır saklı; belki bu sefer birini bulursun.`,
+      en: `Welcome back! There are still ${total} secrets hidden in the room; maybe you’ll find one this time.`,
+    };
+  } else if (visit.prevVisits === 1) {
+    first = {
+      tr: `Tekrar hoş geldin! Geçen sefer ${total} sırdan ${found} tanesini bulmuştun.`,
+      en: `Welcome back! Last time you found ${found} of ${total} secrets.`,
+    };
+  } else {
+    first = {
+      tr: `Tekrar hoş geldin! Önceki ziyaretlerinde ${total} sırdan ${found} tanesini bulmuştun.`,
+      en: `Welcome back! On your earlier visits you found ${found} of ${total} secrets.`,
+    };
+  }
+  const lines = {
+    tr: [
+      first.tr,
+      'Her şey yerli yerinde: projeler bilgisayarda, yetenekler kitaplıkta, hikâyem panoda, iletişim bilgilerim telefonda.',
+    ],
+    en: [
+      first.en,
+      'Everything’s where you left it: projects on the computer, skills on the bookshelf, my story on the corkboard, contact details on the phone.',
+    ],
+  };
+  if (thirsty) {
+    lines.tr.push('Bu arada çiçekler susamış olabilir; sularsan biraz büyürler.');
+    lines.en.push('By the way, the plants might be thirsty; water them and they’ll grow a little.');
+  }
+  return lines;
+}
+
 export function introLines(name, title, ref) {
+  if (!ref) {
+    const visit = visitInfo();
+    if (visit.returning) return returnLines(visit, plantsThirsty());
+  }
   return {
     tr: [
       ref ? `Merhaba ${ref} ekibi, hoş geldiniz! Ben ${name}.` : `Merhaba, hoş geldin! Ben ${name}.`,
@@ -76,6 +126,11 @@ export const LABELS = {
   droneStart: { tr: 'Uçuş modu · yön tuşlarıyla uç, E ile in', en: 'Flight mode · arrows to fly, E to land' },
   droneStartTouch: { tr: 'Dokunduğun yere uçar', en: 'Tap to fly there' },
   droneEnd: { tr: 'İniş tamam', en: 'Landed' },
+  // Fırfır klavyenin üstündeyken bilgisayara bakılınca (oturumda bir kez)
+  catDesk: {
+    tr: 'Fırfır yine klavyenin üstünde. Az önce “jjjjjjjjjj” diye bir commit atmış, inceleme bekliyor.',
+    en: 'Fırfır is on the keyboard again. He just committed “jjjjjjjjjj” and is waiting for a review.',
+  },
 };
 
 export const FLAVOR = {

@@ -3,7 +3,7 @@
 // Oyun -> Arayüz
 //   panel:open    { id, tour? }      id: 'about' | 'projects' | 'skills' | 'contact'
 //   panel:close   { id }             (tur sırasında oyun paneli kendisi kapatır)
-//   dialog:show   { lines: string[], speaker?: string }
+//   dialog:show   { lines: string[] | {tr,en}[] | {tr: string[], en: string[]}, speaker?: string } (dil nesneleri dil değişince yeniden çizilir)
 //   tour:state    { active: boolean }
 //   overlay:open  { id }             id: 'piano' | 'view' | 'postcard' | 'guestbook' | 'minigame'  (tura dahil olmayan ek paneller)
 //   interact      { id }             odada bir eşyaya her dokunuşta (metrikler için)

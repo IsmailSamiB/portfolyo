@@ -3,26 +3,30 @@
 // Şema: profile, projects (tags[]: teknoloji/özel adlar düz dizgi, Türkçe etiketler { tr, en }), skills, experience, activities, education, certificates, contact, hometown, erasmus (başlık + metin; Gdańsk kartpostalı).
 // education[].logo: okul logosu yolu (isteğe bağlı, Eğitim sekmesinde gösterilir). skills[].kind: özel grup türü (örn. 'languages').
 // Yetenek seviyeleri 1-5 arasıdır: 1 temel/öğreniyorum, 2 gelişiyor, 3 rahat kullanıyorum, 4 iyi, 5 çok iyi.
-// Projeler burada herhangi bir sırada durabilir; ekranda tarihe göre (yeniden eskiye) sıralanır
-// (bkz. src/content/projects.js). date: 'YYYY-AA-GG'.
+// Projeler burada herhangi bir sırada durabilir; ekranda önce pinned: true olanlar, sonra tarihe göre
+// (yeniden eskiye) sıralanır (bkz. src/content/projects.js). date: 'YYYY-AA-GG'.
+// profile.seeking: klasik görünümün girişinde ve CV çıktısında "ne arıyorum" satırı.
+// profile.seekingWhen (isteğe bağlı): yalnızca doluysa satırın sonuna eklenir, örn. { tr: '2027 yazı', en: 'summer 2027' }.
 
 export default {
   profile: {
     name: 'İsmail Sami Başaraner',
     title: { tr: 'İstatistik Lisans Öğrencisi', en: 'Undergraduate Statistics Student' },
     tagline: {
-      tr: 'Veriyle çalışmayı öğrenen, ekip çalışmalarına ve organizasyona uyum sağlayan bir istatistik öğrencisiyim.',
-      en: 'I’m a Statistics student learning to work with data, with experience in teamwork and organising.',
+      tr: 'Veriyle çalışmayı öğrenen bir istatistik öğrencisiyim; veri düzenleme, analiz ve görselleştirme üzerine kendimi geliştiriyorum.',
+      en: 'I’m a Statistics student learning to work with data and building my skills in data cleaning, analysis and visualisation.',
     },
+    seeking: { tr: 'Veri analizi alanında staj arıyorum', en: 'Looking for a data analysis internship' },
+    // seekingWhen: { tr: '2027 yazı', en: 'summer 2027' }, // tarih belli olunca açılır
     bio: {
       tr: [
-        "Merhaba, ben İsmail. Yıldız Teknik Üniversitesi’nde İstatistik okuyorum ve 2026 bahar dönemini Erasmus+ programıyla Gdańsk Teknik Üniversitesi’nde geçirdim.",
-        "Eğitim hayatım boyunca kendimi geliştirebileceğim fırsatları değerlendirmeye çalıştım. Lisede arkadaşlarımla bir İHA takımı kurduk, üniversitede kulüp yönetiminde ve sponsorluk görüşmelerinde yer aldım, yazın ise veri analizi stajı yaptım.",
+        "Merhaba, ben İsmail. Yıldız Teknik Üniversitesi’nde İstatistik okuyorum ve veri analizine ilgi duyuyorum. SGK Bursa İl Müdürlüğü’ndeki stajımda veri düzenleme, analiz ve görselleştirme üzerine çalıştım; kendi projemde de İstanbul raylı sistemlerinin 2025 yolcu verisini Python ile inceledim.",
+        "Eğitim hayatım boyunca kendimi geliştirebileceğim fırsatları değerlendirmeye çalıştım. Lisede arkadaşlarımla bir İHA takımı kurduk, üniversitede kulüp yönetiminde ve sponsorluk görüşmelerinde yer aldım. 2026 bahar dönemini ise Erasmus+ programıyla Gdańsk Teknik Üniversitesi’nde geçirdim.",
         "Ekip çalışmalarına uyum sağlayan ve yeni şeyler öğrenmeye açık biriyim. R ve SQL konusunda henüz öğrenme aşamasındayım; projeler üzerinde çalışırken bilgilerimi geliştirmeye devam ediyorum.",
       ],
       en: [
-        "Hi, I’m İsmail. I study Statistics at Yıldız Technical University and spent the spring 2026 semester at Gdańsk University of Technology through Erasmus+.",
-        "Throughout my studies, I’ve looked for opportunities to learn through experience. In high school, my friends and I founded a UAV team; at university, I joined a club’s executive board and took part in sponsorship discussions, and in the summer, I worked as a data analysis intern.",
+        "Hi, I’m İsmail. I study Statistics at Yıldız Technical University and am interested in data analysis. During my internship at SGK Bursa, I cleaned, analysed and visualised data, and in a project of my own I used Python to explore Istanbul’s 2025 rail ridership.",
+        "Throughout my studies, I’ve looked for opportunities to learn through experience. In high school, my friends and I founded a UAV team, and at university I joined a club’s executive board and took part in sponsorship discussions. I spent the spring 2026 semester at Gdańsk University of Technology through Erasmus+.",
         "I work well with others and am open to learning new things. I’m still learning R and SQL, and I continue to build my knowledge through practical projects.",
       ],
     },
@@ -50,17 +54,56 @@ export default {
 
   projects: [
     {
+      id: 'mahallenin-genci',
+      icon: 'home',
+      date: '2026-11-29',
+      title: { tr: 'Mahallenin Genci', en: 'Mahallenin Genci' },
+      summary: {
+        tr: 'Mahallenin Genci, Duygu ile birlikte Fountain Hackathon 2026 için geliştirdiğimiz ve birinci olduğumuz projemiz. Yalnız yaşayan büyüklerin günlük dış işlerini aynı mahalledeki doğrulanmış üniversitelilerle buluşturan tıklanabilir bir prototip: yaşlı kullanıcı ilaç, pazar ya da ağır poşet gibi ihtiyaçlarını sesle veya tek dokunuşla istiyor, mahalle genci yakındaki işleri tek yürüyüş turunda üstleniyor, uzaktaki aile ise süreci canlı haritada izleyip fişi görüyor. Kapıda gelen kişi ve kod doğrulanıyor, açık adres ve reçete teslimatta gencin ekranından siliniyor.',
+        en: 'Mahallenin Genci is the project Duygu and I built for Fountain Hackathon 2026, where it won first place. It is a clickable prototype that connects older people who live alone with verified university students from their neighbourhood for everyday errands: older users ask for help with things like medicine, market shopping or heavy bags by voice or with a single tap, students take on nearby errands in one walking round, and family members living elsewhere follow along on a live map and see the receipt. The visitor and a door code are checked at the door, and the full address and prescription are removed from the student’s screen on delivery.',
+      },
+      tags: ['Fountain Hackathon · 1.', 'React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Zustand', 'Leaflet', 'Firebase'],
+      cover: './assets/projects/mahallenin-genci.webp',
+      gallery: [
+        { src: './assets/projects/mahallenin-genci/kapak.webp', caption: { tr: 'Uygulamanın genel görünümü', en: 'Overview of the app' } },
+        { src: './assets/projects/mahallenin-genci/akis.webp', caption: { tr: 'İstekten kapıya tek akış: sesle istek, mahalle turu, kapıda doğrulama ve teslim', en: 'One flow from request to door: voice request, neighbourhood round, check at the door and delivery' } },
+        { src: './assets/projects/mahallenin-genci/aile.webp', caption: { tr: 'Aile ve mahalle: canlı takip, fiş, gencin kazancı ve destekçi esnaf', en: 'Family and neighbourhood: live tracking, receipt, student earnings and supporting shops' } },
+        { src: './assets/projects/mahallenin-genci/guven.webp', caption: { tr: 'Güven: rol seçimi, genç doğrulaması, güven seviyeleri ve hediye görev', en: 'Trust: choosing a role, student verification, trust levels and gifted errands' } },
+        { src: './assets/projects/mahallenin-genci/demo.webp', caption: { tr: 'Üç rolü yan yana gösteren demo ekranı', en: 'Demo screen showing all three roles side by side' } },
+      ],
+      links: { source: 'https://github.com/IsmailSamiB/Mahallenin-Genci' },
+    },
+    {
+      id: 'sabah',
+      icon: 'calendar',
+      date: '2026-11-25',
+      title: { tr: 'Sabah — Akıllı Sabah Rutini', en: 'Sabah — Smart Morning Routine' },
+      summary: {
+        tr: 'Sabah, zamanında uyanmayı ve okula zamanında yola çıkmayı kolaylaştıran kişisel bir Android uygulaması. Telefonun ilk kullanımından uyanıldığını anlıyor ve yalnızca uyanılmadıysa alarm çalıyor; ardından hava, yol, dersler ve takvimi dikey kaydırılan tek bir sabah turunda gösteriyor. Yol tarifinde İstanbul’un metro tarifeleri ve canlı Metrobüs verisi kullanılıyor; hesap ya da sunucu yok, ayarlar telefonda tutuluyor.',
+        en: 'Sabah is a personal Android app that makes it easier to wake up and leave for campus on time. It detects waking up from the first real use of the phone and only sounds an alarm if that hasn’t happened, then shows the weather, route, classes and calendar in a single vertically scrolling morning tour. Directions use Istanbul’s metro timetables and live Metrobüs data; there is no account or server, and settings stay on the phone.',
+      },
+      tags: ['Android', 'Capacitor', 'React', 'TypeScript', 'Kotlin', 'Tailwind CSS'],
+      cover: './assets/projects/sabah.webp',
+      gallery: [
+        { src: './assets/projects/sabah/kapak.webp', caption: { tr: 'Uygulamanın genel görünümü', en: 'Overview of the app' } },
+        { src: './assets/projects/sabah/sabah.webp', caption: { tr: 'Sabah turu: günaydın, hava, evden çıkış ve takvim', en: 'Morning tour: greeting, weather, leaving home and calendar' } },
+        { src: './assets/projects/sabah/aksam.webp', caption: { tr: 'Gün boyu: dönüş rotası, alışkanlıklar, yarının alarmı ve akşam kapanışı', en: 'Through the day: route home, habits, tomorrow’s alarm and the evening wrap-up' } },
+        { src: './assets/projects/sabah/ayarlar.webp', caption: { tr: 'Rutin ve tercihler: bugün ekranı, haftalık rutin, kayıtlı yerler ve kaynaklar', en: 'Routine and preferences: today screen, weekly routine, saved places and sources' } },
+      ],
+      links: {},
+    },
+    {
       id: 'pixel-oda',
       icon: 'home',
       date: '2026-10-03',
       title: { tr: 'Pixel Oda (bu site)', en: 'Pixel Room (this site)' },
       summary: {
-        tr: 'Şu an gezdiğin oyunlaştırılmış portfolyo: odamda dolaşıp eşyalarla etkileşerek projelerime, deneyimime ve bana ulaşabiliyorsun. Acelesi olanlar için aynı içerik klasik görünümde.',
-        en: 'The gamified portfolio you are exploring: walk around my room and interact with objects to reach my projects, experience and contact details. The same content lives in the classic view for anyone in a hurry.',
+        tr: 'Bu site, oyunlaştırılmış portfolyom: odamda dolaşıp eşyalarla etkileşerek projelerime, deneyimime ve iletişim bilgilerime ulaşılabiliyor. Acelesi olanlar için aynı içerik klasik görünümde.',
+        en: 'This site is my gamified portfolio: walk around my room and interact with objects to reach my projects, experience and contact details. The same content lives in the classic view for anyone in a hurry.',
       },
       tags: ['JavaScript', 'Phaser 3', 'Vite', 'WebAudio'],
       cover: './assets/room/room.webp',
-      links: {},
+      links: { source: 'https://github.com/IsmailSamiB/portfolyo' },
     },
     {
       id: 'ders-asistani',
@@ -84,6 +127,7 @@ export default {
     {
       id: 'rayli-sistemler',
       icon: 'train',
+      pinned: true, // listede ve CV çıktısında ilk sırada (tarihten bağımsız)
       date: '2026-09-26',
       title: { tr: 'İstanbul Raylı Sistemler 2025 Analizi', en: 'Istanbul Rail Systems 2025 Analysis' },
       summary: {
@@ -151,8 +195,8 @@ export default {
       date: '2025-09-01',
       title: { tr: 'Deptron — TEKNOFEST', en: 'Deptron — TEKNOFEST' },
       summary: {
-        tr: 'Deptron, Yıldız Teknik Üniversitesi’nde otonom depo robotu üzerine çalışan bir takım. Takımın kuruluşunda yer aldım; ilk yılımızda TEKNOFEST finalinde derece kazandık.',
-        en: 'Deptron is a team at Yıldız Technical University working on an autonomous warehouse robot. I helped establish the team, and we earned a placement in the TEKNOFEST finals in our first year.',
+        tr: 'Deptron, Yıldız Teknik Üniversitesi’nde otonom depo robotu üzerine çalışan bir takım. Takımın kuruluşunda yer aldım ve Mart–Eylül 2025 arasında organizasyon ekibinde çalıştım; ilk yılımızda TEKNOFEST finalinde derece kazandık.',
+        en: 'Deptron is a team at Yıldız Technical University working on an autonomous warehouse robot. I helped establish the team and worked on its organising team from March to September 2025; we earned a placement in the TEKNOFEST finals in our first year.',
       },
       tags: ['TEKNOFEST', { tr: 'Organizasyon', en: 'Organising' }, { tr: 'Takım', en: 'Team' }, { tr: 'Otonom robot', en: 'Autonomous robot' }],
       cover: './assets/projects/deptron.webp',
@@ -165,8 +209,8 @@ export default {
       date: '2023-08-01',
       title: { tr: 'İHA Takımı', en: 'UAV Team' },
       summary: {
-        tr: "Lisede sınıf arkadaşlarımla kurduğumuz İHA takımıyla TEKNOFEST’e katılma hakkı kazandık. Takımın sertifikalı İHA pilotuydum; elektrik işlerinden de sorumluydum.",
-        en: "In high school my classmates and I founded a UAV team and qualified to compete at TEKNOFEST. I was the team’s certified UAV pilot and also handled its electrical work.",
+        tr: "Şükrü Şankaya Anadolu Lisesi’nde sınıf arkadaşlarımla kurduğumuz İHA takımı AITT ile TEKNOFEST’e katılma hakkı kazandık. Takımın sertifikalı İHA pilotuydum; elektrik işlerinden de sorumluydum.",
+        en: "At Şükrü Şankaya Anatolian High School, my classmates and I founded a UAV team, AITT, and qualified to compete at TEKNOFEST. I was the team’s certified UAV pilot and also handled its electrical work.",
       },
       tags: [{ tr: 'İHA', en: 'UAV' }, 'TEKNOFEST', { tr: 'Sponsorluk', en: 'Sponsorship' }],
       cover: './assets/projects/iha.webp',
@@ -191,6 +235,7 @@ export default {
       items: [
         { name: 'Microsoft Office (Word, PowerPoint)', level: 4 },
         { name: { tr: 'Entegra (e-ticaret)', en: 'Entegra (e-commerce)' }, level: 3 },
+        { name: { tr: 'Yapay zekâ araçları (ChatGPT, Claude, Gemini)', en: 'AI tools (ChatGPT, Claude, Gemini)' }, level: 4 },
       ],
     },
     {
@@ -244,7 +289,8 @@ export default {
     },
   ],
 
-  // Kulüp, takım ve gönüllülük (CV’deki "Aktiviteler ve Projeler")
+  // Kulüp ve gönüllülük (CV’deki "Aktiviteler ve Projeler"). Deptron ve İHA takımı (AITT) yalnızca Projeler’de durur
+  // (iki yerde görünmesin; görev, tarih ve okul bilgisi proje özetinde).
   activities: [
     {
       period: { tr: 'Eki 2024 – devam', en: 'Oct 2024 – present' },
@@ -272,26 +318,6 @@ export default {
           title: { tr: 'Sponsorluk Birimi', en: 'Sponsorship Team Member' },
         },
       ],
-    },
-    {
-      period: { tr: 'Mar 2025 – Eyl 2025', en: 'Mar 2025 – Sep 2025' },
-      title: { tr: 'Organizasyon Ekip Üyesi', en: 'Organising Team Member' },
-      org: 'Deptron',
-      logo: './assets/logos/deptron.png',
-      note: {
-        tr: 'Otonom depo robotu geliştiren takım. Takımın kuruluşunda yer aldım; ilk senemizde TEKNOFEST finalinde derece elde ettik.',
-        en: 'A team building an autonomous warehouse robot. Helped found the team; we placed in the TEKNOFEST finals in our first year.',
-      },
-    },
-    {
-      period: { tr: 'Eyl 2022 – Ağu 2023', en: 'Sep 2022 – Aug 2023' },
-      title: { tr: 'Takım Üyesi & Sertifikalı İHA Pilotu', en: 'Team Member & Certified UAV Pilot' },
-      org: { tr: 'AITT · Şükrü Şankaya Anadolu Lisesi', en: 'AITT · Şükrü Şankaya Anatolian High School' },
-      logo: './assets/logos/aitt.png',
-      note: {
-        tr: 'Sınıf arkadaşlarımla kurduğumuz takımla TEKNOFEST’e katılma hakkı kazandık. Takımda elektrik işlerinden de sorumluydum.',
-        en: 'Qualified for TEKNOFEST with a team founded with classmates. I also handled its electrical work.',
-      },
     },
     {
       period: { tr: 'Eki 2019 – Ara 2021', en: 'Oct 2019 – Dec 2021' },

@@ -1618,6 +1618,36 @@ body.is-classic .hud-top {
   .quest-secrets {
     display: none;
   }
+
+  /* Dokunma hedefi: şerit 30px yerine 40px (yükseklik değerli olduğu için 44 değil); görünmez alan 44px'e tamamlar */
+  .hud-btn {
+    min-height: 40px;
+  }
+
+  .hud-btn::after {
+    inset: -4px -3px;
+  }
+
+  .hud-quest {
+    align-self: stretch;
+  }
+}
+
+/* Dar yatay telefon (640–759px): etiketli düğmeler şeride sığmaz (640px'te "Klasik görünüm" ekran dışına taşıyordu);
+   oyun HUD'ında düğmeler simgeye iner, adları erişilebilir ad olarak kalır. Dil düğmesi metniyle kalır. */
+@media (max-height: 480px) and (max-width: 759px) and (pointer: coarse) {
+  body:not(.is-classic) .hud-btn .hud-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  body:not(.is-classic) .hud-btn {
+    min-width: 44px;
+  }
 }
 
 /* Kısa ama ince işaretçili ekran: hiçbir şey gizlenmez; HUD düğmeleri simgeye iner (etiket metin olarak kalır),
@@ -1763,4 +1793,253 @@ body.is-classic .hud-top {
 .hud-drone[hidden],
 body.is-classic .hud-drone {
   display: none;
+}
+
+@media (pointer: coarse) {
+  .hud-drone {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Kenar okları: ekran dışındaki ipuçlarına yön ---------- */
+
+/* Katman tıklamayı engellemez; yalnızca oklar dokunulabilir */
+#ui .edge-arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none !important;
+}
+
+/* Konum JS'ten transform ile gelir; translate hangi kenarda olduğuna göre oku ucundan hizalar */
+.edge-arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.edge-arrow[hidden],
+body.is-classic .edge-arrow {
+  display: none;
+}
+
+.edge-arrow img {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 rgba(20, 12, 24, 0.45));
+}
+
+.edge-arrow[data-side='right'] {
+  flex-direction: row-reverse;
+  translate: -100% -50%;
+}
+
+.edge-arrow[data-side='left'] {
+  translate: 0 -50%;
+}
+
+.edge-arrow[data-side='left'] .edge-arrow-tip {
+  transform: scaleX(-1);
+}
+
+.edge-arrow[data-side='top'] {
+  flex-direction: column;
+  translate: -50% 0;
+}
+
+.edge-arrow[data-side='bottom'] {
+  flex-direction: column-reverse;
+  translate: -50% -100%;
+}
+
+/* Dikey ok: 15×27 resim döndürülür, yerleşim payı düzeltilir */
+.edge-arrow[data-side='top'] .edge-arrow-tip,
+.edge-arrow[data-side='bottom'] .edge-arrow-tip {
+  margin: -6px 6px;
+  transform: rotate(-90deg);
+}
+
+.edge-arrow[data-side='bottom'] .edge-arrow-tip {
+  transform: rotate(90deg);
+}
+
+/* Uç, gösterdiği yöne doğru 3px (bir pixel) kıpırdar; hareket azaltmada durur (genel kural) */
+.edge-arrow-tip {
+  animation: edge-nudge 0.9s steps(1) infinite;
+}
+
+@keyframes edge-nudge {
+  50% {
+    translate: var(--nudge, 3px 0);
+  }
+}
+
+.edge-arrow[data-side='left'] .edge-arrow-tip {
+  --nudge: -3px 0;
+}
+
+.edge-arrow[data-side='top'] .edge-arrow-tip {
+  --nudge: 0 -3px;
+}
+
+.edge-arrow[data-side='bottom'] .edge-arrow-tip {
+  --nudge: 0 3px;
+}
+
+/* Telefon dikey: üst HUD tek ince satır (simge düğmeler; adlar erişilebilir ad ve ipucu olarak kalır).
+   Klasik görünümün düğme satırı değişmez. */
+@media (max-width: 640px) and (min-height: 481px) {
+  body:not(.is-classic) .hud-top {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  body:not(.is-classic) .hud-quest {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    align-self: stretch;
+    gap: 6px;
+    padding: 2px 8px;
+    border-width: 2px;
+  }
+
+  /* Başlık ekranda gizli (kutunun erişilebilir adı aynı); sayaç + çubuk kalır */
+  body:not(.is-classic) .quest-title,
+  body:not(.is-classic) .hud-btn .hud-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  body:not(.is-classic) .quest-head {
+    align-items: center;
+  }
+
+  body:not(.is-classic) .quest-bar {
+    width: 52px;
+  }
+
+  body:not(.is-classic) .quest-seg {
+    height: 8px;
+  }
+
+  /* İletişim çağrısı yerine bitişte başarım bildirimi çıkar; sır sayacı yatay telefondaki gibi gizli */
+  body:not(.is-classic) .quest-cta,
+  body:not(.is-classic) .quest-secrets {
+    display: none;
+  }
+
+  body:not(.is-classic) .hud-actions {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  body:not(.is-classic) .hud-btn {
+    min-width: 40px;
+    min-height: 38px;
+    justify-content: center;
+    padding: 2px 6px 3px;
+    border-width: 2px;
+  }
+
+  /* 38px + 2×3px = 44px dokunma alanı; yatayda 4px boşlukta komşuya taşmaz */
+  body:not(.is-classic) .hud-btn::after {
+    inset: -5px -2px;
+  }
+
+  body:not(.is-classic) .hud-btn-icon {
+    font-size: var(--fs-md);
+  }
+
+  .toast {
+    top: calc(64px + var(--safe-t));
+  }
+
+  #ui .secret-toast {
+    top: calc(60px + var(--safe-t));
+  }
+}
+
+/* Dokunmatik telefon (dikey): HUD düğmeleri görünür olarak da 44px yüksek (oyun ve klasik görünüm).
+   Genişlik 44px yalnız 380px ve üstünde: 360px'te beş düğme + görev defteri ancak 40px'lik düğmelerle sığar. */
+@media (max-width: 640px) and (min-height: 481px) and (pointer: coarse) {
+  .hud-btn,
+  body:not(.is-classic) .hud-btn {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 380px) and (max-width: 640px) and (min-height: 481px) and (pointer: coarse) {
+  body:not(.is-classic) .hud-btn {
+    min-width: 44px;
+  }
+}
+
+/* İlk ziyarette (telefon dikey) tur düğmesinin altında küçük "Beni gezdir" baloncuğu */
+.hud-tour-tip {
+  display: none;
+}
+
+@media (max-width: 640px) and (min-height: 481px) {
+  body:not(.is-classic) .hud-tour-tip:not([hidden]) {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: var(--tip-x, 50%);
+    display: block;
+    padding: 4px 10px 5px;
+    border: 2px solid var(--wood-dark);
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-head);
+    font-size: var(--fs-sm);
+    line-height: 1.1;
+    white-space: nowrap;
+    box-shadow: 3px 3px 0 var(--shadow);
+    translate: -50% 0;
+    cursor: pointer;
+    animation: tip-in 0.3s steps(3) both;
+  }
+
+  /* Yukarı bakan pixel kuyruk (düğmeyi gösterir) */
+  .hud-tour-tip::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: calc(50% - 6px + var(--tail-dx, 0px));
+    width: 12px;
+    height: 6px;
+    background: var(--wood-dark);
+    clip-path: polygon(4px 0, 8px 0, 8px 2px, 10px 2px, 10px 4px, 12px 4px, 12px 6px, 0 6px, 0 4px, 2px 4px, 2px 2px, 4px 2px);
+  }
+
+  .hud-tour-tip::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: -50% -4px;
+  }
 }

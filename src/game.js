@@ -35,7 +35,29 @@ export function startGame({ onProgress } = {}) {
   game.scale.refresh = (...args) => {
     const parent = game.scale.parent;
     if (parent && (parent.clientWidth === 0 || parent.clientHeight === 0)) return game.scale;
+    // Phaser yön değişiminde refresh'i eski parentSize ile çağırır ve ölçüyü ancak sonra günceller; bu yüzden
+    // sonraki adım "boyut değişmedi" sanıp tuvali eski boyutta (ör. yataya dönünce 390×844) bırakıyordu.
+    // Önce kabın güncel boyutunu oku.
+    game.scale.getParentBounds();
     return refresh(...args);
   };
+  // Bazı telefonlar yerleşimi yön değişimi olayından biraz sonra günceller: kısa bir gecikmeyle bir kez daha bak.
+  let lateTimer = 0;
+  const lateCheck = () => {
+    clearTimeout(lateTimer);
+    lateTimer = setTimeout(() => {
+      if (game.scale.getParentBounds()) game.scale.refresh();
+    }, 250);
+  };
+  const orient = window.screen && window.screen.orientation;
+  window.addEventListener('orientationchange', lateCheck);
+  window.addEventListener('resize', lateCheck);
+  if (orient && orient.addEventListener) orient.addEventListener('change', lateCheck);
+  game.events.once('destroy', () => {
+    clearTimeout(lateTimer);
+    window.removeEventListener('orientationchange', lateCheck);
+    window.removeEventListener('resize', lateCheck);
+    if (orient && orient.removeEventListener) orient.removeEventListener('change', lateCheck);
+  });
   return { game, ready };
 }

@@ -5,10 +5,12 @@ import { unlock, ambience, sfx } from '../audio.js';
 import content from '../content/content.js';
 import { visitorRef } from '../content/game-text.js';
 import S from './strings.js';
-import { el, reducedMotion } from './dom.js';
+import { el, reducedMotion, safeUrl } from './dom.js';
 import { setLock } from './lock.js';
 
 const FADE_MS = 400;
+// Açılış kartındaki bilgi çipi: profile.stats[0] (1,06 milyar giriş) bu projenin GitHub deposunu yeni sekmede açar
+const STAT_PROJECT = 'rayli-sistemler';
 
 // Açılış ekranı. Kilit için 'classic' anahtarı kullanılır (lock.js'e yeni anahtar eklenmedi).
 // ready: oyun hazır olunca çözülen söz (verilmezse hemen hazır sayılır); onProgress(fn): fn(0..1) ile yükleme oranı.
@@ -29,6 +31,19 @@ export function initTitle({ isClassic, openClassic, ready, retry, onProgress, on
   const nameEl = el('h1', { class: 'title-name', id: 'title-name' });
   const jobEl = el('p', { class: 'title-job' });
   const tagEl = el('p', { class: 'title-tag' });
+  const stat = ((content.profile && content.profile.stats) || [])[0];
+  const statProject = (content.projects || []).find((project) => project.id === STAT_PROJECT);
+  const statUrl = statProject && statProject.links && statProject.links.source;
+  const hasStat = Boolean(stat) && Boolean(statUrl);
+  const statText = el('span', { class: 'title-stat-text' });
+  const statBtn = hasStat
+    ? el(
+        'a',
+        { class: 'title-stat', href: safeUrl(pick(statUrl)), target: '_blank', rel: 'noopener noreferrer' },
+        statText,
+        el('span', { class: 'title-stat-arrow', 'aria-hidden': 'true', text: '→' }),
+      )
+    : null;
   const startBtn = el('button', { type: 'button', class: 'px-btn px-btn--accent title-start', onclick: () => start() });
   const classicBtn = el('button', { type: 'button', class: 'title-link', onclick: () => goClassic() });
   const langTr = el('span', { class: 'lang-opt', text: 'TR' });
@@ -48,7 +63,7 @@ export function initTitle({ isClassic, openClassic, ready, retry, onProgress, on
   const card = el(
     'div',
     { class: 'title-card' },
-    el('div', { class: 'title-main' }, greet, nameEl, jobEl, tagEl),
+    el('div', { class: 'title-main' }, greet, nameEl, jobEl, tagEl, statBtn),
     el('div', { class: 'title-actions' }, startBtn, errorEl, el('div', { class: 'title-sub' }, classicBtn, langBtn), tipSound, tipPrivacy),
   );
   const screen = el(
@@ -88,6 +103,10 @@ export function initTitle({ isClassic, openClassic, ready, retry, onProgress, on
     nameEl.textContent = p.name || '';
     jobEl.textContent = pick(p.title);
     tagEl.textContent = pick(p.tagline);
+    if (statBtn) {
+      statText.textContent = `${pick(stat.value)} ${pick(stat.label)}`;
+      statBtn.title = pick(S.title.statOpen);
+    }
     greet.textContent = ref ? pick(S.title.greet).replace('{ref}', ref) : '';
     renderStart();
     classicBtn.textContent = pick(S.title.classic);
@@ -147,7 +166,7 @@ export function initTitle({ isClassic, openClassic, ready, retry, onProgress, on
   // Odak ekran içinde kalsın; Enter/Space odaktaki düğmeyi zaten çalıştırır.
   function onKey(event) {
     if (event.key !== 'Tab') return;
-    const list = [startBtn, classicBtn, langBtn];
+    const list = [statBtn, startBtn, classicBtn, langBtn].filter(Boolean);
     const i = list.indexOf(document.activeElement);
     event.preventDefault();
     const next = event.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : (i + 1) % list.length;

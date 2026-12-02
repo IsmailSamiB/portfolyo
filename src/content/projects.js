@@ -1,8 +1,10 @@
 import content from './content.js';
 
-// Projeler her yerde aynı sırayla görünsün: tarihe göre, yeniden eskiye.
+// Projeler her yerde aynı sırayla görünsün: önce sabitlenenler (pinned: true), sonra tarihe göre, yeniden eskiye.
 export function sortedProjects() {
-  return [...(content.projects || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return [...(content.projects || [])].sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || String(b.date).localeCompare(String(a.date)),
+  );
 }
 
 const MONTHS = {

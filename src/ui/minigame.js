@@ -13,6 +13,11 @@ const GUARD_MS = 200; // paneli açan tıklama/tuş oyunu başlatmasın
 const DURATION = 30; // saniye
 const SLOTS = 8; // ekrandaki satır sayısı
 const ROW_H = 40; // px (dokunma alanı >= 40)
+// Kısa ekran (yatay telefon, yükseklik <= 560): tahta ekrana sığsın diye daha az ve biraz alçak satır.
+// minigame.css'teki aynı max-height sorgusu çevreyi sıkıştırır.
+const SHORT_MQ = '(max-height: 560px)';
+const SLOTS_SHORT = 5;
+const ROW_H_SHORT = 36;
 const BEST_KEY = 'minigame:best';
 const SCORES_KEY = 'minigame:scores'; // yerel yedek tablo
 const NAME_KEY = 'minigame:name'; // son kullanılan rumuz
@@ -26,8 +31,8 @@ const T = {
   close: { tr: 'Kapat', en: 'Close' },
   insert: { tr: 'JETON AT', en: 'INSERT COIN' },
   intro: {
-    tr: '30 saniyede hatalı hücreleri seç: boş değer, yazım hatası, saçma sayı, yanlış hat kodu. Yinelenen satırda herhangi bir hücre yeter. Temiz hücreyi seçersen puan kaybedersin!',
-    en: 'Select the bad cells in 30 seconds: empty values, typos, absurd numbers, wrong line codes. For a duplicate row, any cell works. Select a clean cell and you lose points!',
+    tr: '30 saniyede hatalı hücreleri seç: boş hücreler ve uçuk sayılar. Temiz hücreyi seçersen puan kaybedersin!',
+    en: 'Select the bad cells in 30 seconds: empty cells and absurd numbers. Select a clean cell and you lose points!',
   },
   keys: { tr: 'Klavye: ok tuşları + Enter/Boşluk · Esc: kapat', en: 'Keyboard: arrows + Enter/Space · Esc: close' },
   start: { tr: 'BAŞLA', en: 'START' },
@@ -65,9 +70,8 @@ const LINES = ['M1', 'M2', 'M4', 'M5', 'M7', 'T1', 'T4', 'F1', 'TF1', 'Marmaray'
 const STATIONS = ['Yenikapı', 'Taksim', 'Kadıköy', 'Üsküdar', 'Mecidiyeköy', 'Levent', 'Kozyatağı', 'Eminönü', 'Maçka', 'Sirkeci', 'Kabataş', 'Ayrılık Ç.', 'Bakırköy', 'Hacıosman'];
 const AGES = ['<20', '20-30', '30-60', '60+'];
 
-const BAD_LINES = ['M22', 'M0', 'T9', 'TCDD', '', 'NaN', 'X1'];
-const BAD_STATIONS = ['', 'NaN', 'NaN', ''];
-const BAD_AGES = ['Unkown', 'Uknown', '', 'NaN', 'Unkown'];
+// Hatalar yalnız iki tür: boş hücre (her sütunda) ve uçuk yolcu sayısı
+const ABSURD = ['-350', '-1200', '9999999', '1000000000'];
 
 function randInt(rng, a, b) {
   return a + Math.floor(rng() * (b - a + 1));
@@ -83,47 +87,20 @@ export function makeTruth(rng = Math.random) {
 
 // Bir sütun için hatalı değer (doğrudan farklı olduğu garanti)
 export function makeBadValue(col, truth, rng = Math.random) {
-  let v;
-  do {
-    if (col === 0) v = choice(rng, BAD_LINES);
-    else if (col === 1) v = choice(rng, BAD_STATIONS);
-    else if (col === 2) v = choice(rng, BAD_AGES);
-    else {
-      const k = rng();
-      if (k < 0.3) v = String(-randInt(rng, 10, 500));
-      else if (k < 0.55) v = choice(rng, ['9999999', '8888888', '1000000000']);
-      else if (k < 0.8) v = 'NaN';
-      else v = '';
-    }
-  } while (v === truth);
-  return v;
+  if (col !== COLS - 1 || rng() < 0.4) return '';
+  return choice(rng, ABSURD);
 }
 
-// Yeni satır: badChance olasılıkla 1 (ya da %15 ile 2) hatalı hücre
+// Yeni satır: badChance olasılıkla 1 hatalı hücre (yarı yarıya yolcu sütununda)
 export function makeRow(rng, id, badChance) {
   const truth = makeTruth(rng);
   const cells = truth.map((t) => ({ value: t, bad: false, fixed: false }));
   if (rng() < badChance) {
-    const count = rng() < 0.15 ? 2 : 1;
-    const picked = new Set();
-    while (picked.size < count) picked.add(randInt(rng, 0, COLS - 1));
-    for (const c of picked) {
-      cells[c].value = makeBadValue(c, truth[c], rng);
-      cells[c].bad = true;
-    }
+    const c = rng() < 0.5 ? COLS - 1 : randInt(rng, 0, COLS - 1);
+    cells[c].value = makeBadValue(c, truth[c], rng);
+    cells[c].bad = true;
   }
-  return { id, truth, cells, dup: false, dupFixed: false };
-}
-
-// Temiz bir satırın birebir kopyası: tüm satır hatalı sayılır
-export function makeDuplicate(row, id) {
-  return {
-    id,
-    truth: row.truth.slice(),
-    cells: row.truth.map((t) => ({ value: t, bad: false, fixed: false })),
-    dup: true,
-    dupFixed: false,
-  };
+  return { id, truth, cells };
 }
 
 export function rowHasBad(row) {
@@ -132,7 +109,6 @@ export function rowHasBad(row) {
 
 // Temizlenmemiş hata kaldı mı?
 export function rowIsBad(row) {
-  if (row.dup) return !row.dupFixed;
   return row.cells.some((c) => c.bad && !c.fixed);
 }
 
@@ -147,11 +123,6 @@ export function multiplier(streak) {
 
 // Tıklamayı uygular; sonucu ve değişen satır/hücre durumunu döndürür.
 export function applyClick(st, row, col) {
-  if (row.dup) {
-    if (row.dupFixed) return 'noop';
-    row.dupFixed = true;
-    return hit(st);
-  }
   const cell = row.cells[col];
   if (!cell || cell.fixed) return 'noop';
   if (cell.bad) {
@@ -188,7 +159,7 @@ export function verdict(score) {
 }
 
 export function spawnInterval(elapsed) {
-  return Math.max(0.5, 0.9 - 0.4 * (elapsed / DURATION));
+  return Math.max(1.0, 1.4 - 0.4 * (elapsed / DURATION));
 }
 
 // ---------- Rumuz / skor tablosu (saf) ----------
@@ -458,7 +429,7 @@ export function initMinigame() {
       entryBox.replaceChildren(
         ...[
           el('p', { class: 'mg-entry-label is-ok', text: pick(T.saved) }),
-          entry.note && el('p', { class: 'mg-lb-note', text: entry.note }),
+          entry.note && el('p', { class: 'mg-lb-note', text: pick(entry.note) }),
         ].filter(Boolean),
       );
     } else {
@@ -485,7 +456,7 @@ export function initMinigame() {
     if (!isOpen || screen !== 'end' || lastResult !== mine) return;
     addLocalScore(name, score); // yerel yedek her durumda güncel
     const ok = Boolean(res && res.ok);
-    entry.note = ok ? '' : pick(T.savedLocal);
+    entry.note = ok ? '' : T.savedLocal; // metin nesnesi: dil değişince çizimde seçilir
     entry.phase = 'saved';
     paintEntry();
     if (hadFocus && !body.contains(document.activeElement)) focusFirst();
@@ -597,8 +568,6 @@ export function initMinigame() {
       rows: [], // en yeni başta
       byId: new Map(),
       leaving: [],
-      lastRow: null,
-      pendingDup: false,
       cursor: { id: null, col: 0, shown: false },
       flashUntil: 0,
       lastScore: -1,
@@ -616,7 +585,11 @@ export function initMinigame() {
     const fill = el('div', { class: 'mg-fill' });
     const flash = el('div', { class: 'mg-flash', 'aria-hidden': 'true' });
     const grid = el('div', { class: 'mg-grid' });
-    grid.style.height = `${SLOTS * ROW_H}px`;
+    const short = window.matchMedia(SHORT_MQ).matches;
+    g.slots = short ? SLOTS_SHORT : SLOTS;
+    g.rowH = short ? ROW_H_SHORT : ROW_H;
+    grid.style.height = `${g.slots * g.rowH}px`;
+    grid.style.setProperty('--mg-row-h', `${g.rowH}px`);
     const head = el(
       'div',
       { class: 'mg-row mg-head', 'aria-hidden': 'true' },
@@ -665,38 +638,29 @@ export function initMinigame() {
   }
 
   function paintRow(row) {
-    row.node.classList.toggle('is-dupfix', row.dup && row.dupFixed);
     row.cells.forEach((cell, c) => {
       const n = row.node.children[c];
       n.textContent = cell.value;
-      n.classList.toggle('is-fixed', cell.fixed || (row.dup && row.dupFixed));
+      n.classList.toggle('is-fixed', cell.fixed);
     });
   }
 
   function spawn(silent) {
-    let row;
     const id = g.nextId++;
-    if (g.pendingDup && g.lastRow) {
-      row = makeDuplicate(g.lastRow, id);
-    } else {
-      row = makeRow(g.rng, id, badChance());
-      g.pendingDup = !rowHasBad(row) && g.rng() < 0.15;
-    }
-    if (row.dup) g.pendingDup = false;
-    g.lastRow = row;
+    const row = makeRow(g.rng, id, badChance());
     g.rows.unshift(row);
     g.byId.set(id, row);
     const node = buildNode(row);
-    row.node.style.transform = `translateY(${(SLOTS - 1) * ROW_H}px)`;
+    row.node.style.transform = `translateY(${(g.slots - 1) * g.rowH}px)`;
     if (!silent) node.classList.add('is-new');
     ui.grid.append(node);
     layout();
-    while (g.rows.length > SLOTS) leave(g.rows.pop());
+    while (g.rows.length > g.slots) leave(g.rows.pop());
   }
 
   function layout() {
     g.rows.forEach((row, i) => {
-      row.node.style.transform = `translateY(${(SLOTS - 1 - i) * ROW_H}px)`;
+      row.node.style.transform = `translateY(${(g.slots - 1 - i) * g.rowH}px)`;
     });
   }
 
@@ -713,7 +677,7 @@ export function initMinigame() {
       return;
     }
     row.node.classList.add('is-leaving');
-    row.node.style.transform = `translateY(${-ROW_H}px)`;
+    row.node.style.transform = `translateY(${-g.rowH}px)`;
     g.leaving.push({ node: row.node, at: g.clock + 0.3 });
   }
 

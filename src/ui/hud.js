@@ -6,12 +6,14 @@ import { unlock, isMuted, setMuted, sfx, ambience } from '../audio.js';
 import S from './strings.js';
 import { el, safeUrl, blurIfPointer } from './dom.js';
 import { track } from '../data/store.js';
+import { createSecretsBook } from './secrets-book.js';
 
 const KEY_SEEN = 'portfolio:explored';
 const KEY_SECRETS = 'portfolio:secrets';
 const SECRET_TOAST_MS = 6000;
 const KEY_DONE = 'portfolio:explored-done';
 const KEY_CV_HINT = 'portfolio:cv-hint';
+const KEY_TOUR_TIP = 'portfolio:tour-tip';
 const CV_HINT_DELAY = 900; // ipucu okunabilsin diye yazdırma penceresi bu kadar geç açılır (yalnızca ilk kullanım)
 const CV_HINT_MS = 6000;
 const HINT_MAX_MS = 20000; // ipucu oyuncu hiçbir şey yapmasa da bu kadar sonra kapanır
@@ -74,6 +76,23 @@ function saveCvHint() {
     localStorage.setItem(KEY_CV_HINT, '1');
   } catch {
     // önemsiz: ipucu bu oturumda her tıklamada görünür
+  }
+}
+
+// Telefonda (dikey) tur baloncuğu yalnızca ilk ziyarette bir kez gösterilir
+function loadTourTip() {
+  try {
+    return localStorage.getItem(KEY_TOUR_TIP) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveTourTip() {
+  try {
+    localStorage.setItem(KEY_TOUR_TIP, '1');
+  } catch {
+    // önemsiz: baloncuk bu oturumdan sonra yine çıkabilir
   }
 }
 
@@ -146,7 +165,17 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
       emit('panel:open', { id: 'contact' });
     },
   });
-  const secretsLine = el('p', { class: 'quest-secrets' });
+  // Sır sayacı: tıklanınca sır defteri (bulunanlar adıyla, kalanlar ???) açılır
+  const secretsLine = el('button', {
+    type: 'button',
+    class: 'quest-secrets',
+    'aria-haspopup': 'dialog',
+    onclick: (event) => {
+      blurIfPointer(event);
+      sfx('click');
+      secretsBook.open();
+    },
+  });
   const quest = el(
     'section',
     { class: 'hud-quest' },
@@ -200,7 +229,8 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
       {
         class: 'px-btn hud-btn hud-cv',
         href: safeUrl(pick(content.profile.cvUrl)),
-        download: true,
+        download: lang() === 'en' ? 'Ismail-Sami-Basaraner-CV-EN.pdf' : 'Ismail-Sami-Basaraner-CV-TR.pdf',
+        onclick: () => track('cv', {}),
       },
       el('span', { class: 'hud-btn-icon', 'aria-hidden': 'true', text: '↓' }),
       cvLabel,
@@ -223,7 +253,20 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
     cvLabel = cvBtn.querySelector('.hud-btn-label');
   }
   const actions = el('nav', { class: 'hud-actions' }, soundBtn.node, langBtn, tourBtn.node, classicBtn.node, cvBtn);
-  const top = el('div', { class: 'hud-top' }, quest, actions);
+  // İlk ziyarette (telefon dikey) tur düğmesinin altında küçük baloncuk: simgeye inen düğmenin adı görünür kalsın
+  const phoneMq = window.matchMedia ? window.matchMedia('(max-width: 640px) and (min-height: 481px)') : null;
+  const tourTip = el('button', {
+    type: 'button',
+    class: 'hud-tour-tip',
+    hidden: true,
+    onclick: (event) => {
+      blurIfPointer(event);
+      sfx('click');
+      hideTourTip();
+      emit('tour:start', {});
+    },
+  });
+  const top = el('div', { class: 'hud-top' }, quest, actions, tourTip);
 
   // --- Kontrol ipucu ---
   const hint = el('p', { class: 'hud-hint' });
@@ -251,6 +294,7 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
   );
 
   const secretToast = el('div', { class: 'secret-toast', role: 'status', hidden: true });
+  const secretsBook = createSecretsBook(root, () => secrets);
 
   // --- İHA uçarken iniş düğmesi (dokunmatikte E tuşu yok) ---
   // Basınca hemen iner (oyun içi düğme gibi); click yalnız klavye (Enter/Space) için, ikinci çağrıyı oyun yok sayar
@@ -270,7 +314,10 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
   function render() {
     const count = seen.size;
     const complete = count >= SECTIONS.length;
-    if (hasCv) cvBtn.href = safeUrl(pick(content.profile.cvUrl));
+    if (hasCv) {
+      cvBtn.href = safeUrl(pick(content.profile.cvUrl));
+      cvBtn.download = lang() === 'en' ? 'Ismail-Sami-Basaraner-CV-EN.pdf' : 'Ismail-Sami-Basaraner-CV-TR.pdf';
+    }
     questTitle.textContent = pick(complete ? S.hud.questDone : S.hud.quest);
     questCount.textContent = `${count}/${SECTIONS.length}`;
     SECTIONS.forEach((id, i) => {
@@ -295,12 +342,15 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
 
     tourBtn.set(pick(tourActive ? S.hud.tourStop : S.hud.tourStart), tourActive ? '■' : '▶');
     tourBtn.node.classList.toggle('is-active', tourActive);
+    tourBtn.node.title = pick(tourActive ? S.hud.tourStop : S.hud.tourStart);
+    tourTip.textContent = `▶ ${pick(S.hud.tourStart)}`;
+    if (!tourTip.hidden) placeTourTip();
     const classicText = pick(classic ? (gameShown ? S.hud.backToGame : S.hud.exploreRoom) : S.hud.classic);
     classicBtn.set(classicText, classic ? '◄' : '≡');
     classicBtn.node.setAttribute('aria-label', classicText);
     classicBtn.node.title = classicText;
     cvLabel.textContent = pick(S.hud.cv);
-    if (!hasCv) cvBtn.title = pick(S.hud.cvHint);
+    cvBtn.title = pick(hasCv ? S.hud.cv : S.hud.cvHint);
 
     const muted = isMuted();
     const soundText = pick(muted ? S.hud.soundOff : S.hud.soundOn);
@@ -310,6 +360,7 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
     soundBtn.node.title = soundText;
     soundBtn.node.removeAttribute('aria-pressed');
     secretsLine.textContent = `${pick(S.hud.secrets)} ${secrets.size}/${SECRETS.length}`;
+    secretsLine.title = pick(S.hud.secretsOpen);
 
     hint.textContent = pick(isTouch() ? S.hud.hintTouch : S.hud.hintKeys);
     droneBtn.textContent = pick(S.hud.droneLand);
@@ -318,6 +369,31 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
     toastText.textContent = pick(S.hud.achievementText);
     toastCta.textContent = pick(S.hud.contactCta);
     toastClose.setAttribute('aria-label', pick(S.hud.dismiss));
+  }
+
+  // Baloncuk tur düğmesinin altına ortalanır; ekran kenarına taşarsa kayar, kuyruğu düğmeyi göstermeye devam eder
+  function placeTourTip() {
+    const btn = tourBtn.node.getBoundingClientRect();
+    const box = top.getBoundingClientRect();
+    const half = tourTip.offsetWidth / 2;
+    const want = btn.left + btn.width / 2 - box.left;
+    const x = Math.min(Math.max(want, half), Math.max(half, box.width - half));
+    tourTip.style.setProperty('--tip-x', `${Math.round(x)}px`);
+    tourTip.style.setProperty('--tail-dx', `${Math.round(want - x)}px`);
+  }
+
+  function showTourTip() {
+    if (!phoneMq || !phoneMq.matches || !isTouch() || seen.size || tourActive || classic || loadTourTip()) return;
+    saveTourTip();
+    tourTip.hidden = false;
+    placeTourTip();
+    window.addEventListener('resize', placeTourTip);
+  }
+
+  function hideTourTip() {
+    if (tourTip.hidden) return;
+    tourTip.hidden = true;
+    window.removeEventListener('resize', placeTourTip);
   }
 
   function showToast() {
@@ -379,6 +455,7 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
   function dismissHint() {
     clearTimeout(hintTimer);
     hint.hidden = true;
+    hideTourTip();
     window.removeEventListener('keydown', onMoveKey);
     window.removeEventListener('pointerdown', onGamePointer);
     offInteract.forEach((off) => off());
@@ -395,6 +472,7 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
     if (hintStarted) return;
     hintStarted = true;
     hint.hidden = false;
+    showTourTip();
     window.addEventListener('keydown', onMoveKey);
     window.addEventListener('pointerdown', onGamePointer);
     offInteract = [on('interact', dismissHint), on('panel:open', dismissHint)];
@@ -414,6 +492,7 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
   });
   on('tour:state', (detail) => {
     tourActive = Boolean(detail && detail.active);
+    if (tourActive) hideTourTip();
     render();
   });
   on('overlay:open', () => {
@@ -444,7 +523,11 @@ export function createHud(root, { onToggleClassic, onPrintCv }) {
     // Odaya dönüşte ipucu ve "Odaya dön" etiketi burada başlamaz: oda gerçekten göründüğünde index.js markGameShown() çağırır.
     setClassic(active) {
       classic = Boolean(active);
-      if (classic) hideToast();
+      if (classic) {
+        hideToast();
+        hideTourTip();
+        secretsBook.close();
+      }
       render();
     },
   };

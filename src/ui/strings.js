@@ -27,6 +27,7 @@ export default {
     actionsLabel: { tr: "Site denetimleri", en: "Site controls" },
     questLabel: { tr: "Keşif durumu", en: "Exploration progress" },
     secrets: { tr: "Sırlar", en: "Secrets" },
+    secretsOpen: { tr: "Sır defterini aç", en: "Open the secrets book" },
     secretFound: { tr: "Sır bulundu", en: "Secret found" },
     allSecrets: { tr: "Odanın bütün sırlarını buldun!", en: "You found all the room’s secrets!" },
   },
@@ -64,6 +65,7 @@ export default {
       en: "Anonymous usage info, such as which sections you open, is kept; name, email and IP address are not. If your browser sends “Do Not Track”, nothing is recorded.",
     },
     lang: { tr: "TR / EN: dili değiştir", en: "TR / EN: switch language" },
+    statOpen: { tr: "GitHub'da aç", en: "Open on GitHub" },
   },
   view: {
     close: { tr: "Kapat", en: "Close" },
@@ -85,11 +87,10 @@ export default {
     hint: { tr: "Açmak için bir proje seç", en: "Select a project to open it" },
     findings: { tr: "Bulgular", en: "Findings" },
     demo: { tr: "Canlı demo", en: "Live demo" },
-    source: { tr: "Kaynak kod", en: "Source code" },
+    source: { tr: "GitHub", en: "GitHub" },
     closeWindow: { tr: "Pencereyi kapat", en: "Close window" },
     count: { tr: "proje", en: "projects" },
     // Klasik görünüm: projeye bağlantı ve etiket süzgeci
-    copyLink: { tr: "Bağlantıyı kopyala", en: "Copy link" },
     filterLabel: { tr: "Etikete göre süz", en: "Filter by tag" },
     filterAll: { tr: "Hepsi", en: "All" },
     showing: { tr: "{n} proje gösteriliyor", en: "Showing {n} projects" },

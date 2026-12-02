@@ -14,6 +14,7 @@ const T = {
   nav: { tr: 'Sayfa içi gezinme', en: 'On-page navigation' },
   numbers: { tr: 'Sayılarla', en: 'In numbers' },
   about: { tr: 'Hakkımda', en: 'About me' },
+  navAbout: { tr: 'Hakkımda', en: 'About' }, // menüdeki kısa ad
   highlights: { tr: 'Öne çıkanlar', en: 'Highlights' },
   projects: { tr: 'Projeler', en: 'Projects' },
   experience: { tr: 'Deneyim', en: 'Experience' },
@@ -29,11 +30,12 @@ const T = {
   cta: { tr: 'Birlikte çalışalım', en: "Let’s work together" },
   findings: { tr: 'Bulgular', en: 'Findings' },
   latest: { tr: 'En yeni', en: 'Latest' },
+  pinned: { tr: 'Öne çıkan', en: 'Featured' },
   now: { tr: 'şimdi', en: 'now' },
   more: { tr: 'Devamını göster', en: 'Show more' },
   less: { tr: 'Daha az göster', en: 'Show less' },
   demo: { tr: 'Canlı demo', en: 'Live demo' },
-  source: { tr: 'Kaynak kod', en: 'Source code' },
+  source: { tr: 'GitHub', en: 'GitHub' },
   gallery: { tr: 'Görseller', en: 'Images' },
   enlarge: { tr: 'büyüt', en: 'enlarge' },
   photoAlt: { tr: 'fotoğrafı', en: 'photo' },
@@ -56,8 +58,8 @@ const T = {
     en: 'This CV is actually a walkable pixel room: use the button at the top right to explore it.',
   },
   logoCredit: {
-    tr: 'Gdańsk Tech logosu: Wikimedia Commons / Asas077, CC BY-SA 3.0 (pixel görünüme uyarlandı). YTÜ logosu Yıldız Teknik Üniversitesi’nin tescilli markasıdır. Deptron ve AITT logoları ilgili takımlara aittir.',
-    en: 'Gdańsk Tech logo: Wikimedia Commons / Asas077, CC BY-SA 3.0 (adapted to pixel art). The YTU logo is a registered trademark of Yıldız Technical University. The Deptron and AITT logos belong to their respective teams.',
+    tr: 'Gdańsk Tech logosu: Wikimedia Commons / Asas077, CC BY-SA 3.0 (pixel görünüme uyarlandı). YTÜ logosu Yıldız Teknik Üniversitesi’nin tescilli markasıdır.',
+    en: 'Gdańsk Tech logo: Wikimedia Commons / Asas077, CC BY-SA 3.0 (adapted to pixel art). The YTU logo is a registered trademark of Yıldız Technical University.',
   },
   privacy: {
     tr: 'Tarayıcında rastgele bir ziyaretçi kimliği saklanır; hangi bölümlerin açıldığı, başvuru bağlantısındaki şirket etiketi ve tıkladığın dış bağlantının adresi gibi anonim kullanım bilgisi Google Firebase’de tutulur. Ad, e-posta ve IP adresi kaydedilmez. Tarayıcın “Takip edilmesin” (Do Not Track) istiyorsa hiçbiri kaydedilmez. Deftere yazdığın ad ve mesaj, onaylanırsa yayınlanır.',
@@ -128,7 +130,7 @@ function shortUrl(href) {
 // Yazdırma sırasında belge başlığı (PDF dosya adı olur; ASCII, iki dilde aynı).
 const PRINT_TITLE_SAFETY = 120000; // afterprint gelmezse başlık bu süre sonunda geri döner
 
-const NAV =['skills', 'projects', 'experience', 'education', 'activities', 'guestbook', 'contact'];
+const NAV = ['about', 'skills', 'projects', 'experience', 'education', 'activities', 'guestbook', 'contact'];
 const ROOM_IMAGE = './assets/room/room.webp';
 // Yazı tipleri (Jersey 15 başlık, Jersey 10 gövde) siteden yüklenir (public/assets/fonts, @font-face: src/style.css).
 
@@ -1020,7 +1022,7 @@ function build(ctx) {
     'ul',
     { class: 'cl-nav' },
     NAV.filter((id) => id !== 'activities' || activities.length > 0).map((id) => {
-      const link = el('a', { href: `#cl-${id}`, text: pick(T[id]), onclick: (event) => ctx.goTo(event, id) });
+      const link = el('a', { href: `#cl-${id}`, text: pick(id === 'about' ? T.navAbout : T[id]), onclick: (event) => ctx.goTo(event, id) });
       navLinks.set(id, link);
       return el('li', null, link);
     }),
@@ -1039,6 +1041,9 @@ function build(ctx) {
 
   // --- Kahraman ---
   const contactLinks = c.links || [];
+  // "Ne arıyorum" satırı; seekingWhen (isteğe bağlı) yalnızca doluysa eklenir.
+  const seekingWhen = p.seekingWhen ? pick(p.seekingWhen) : '';
+  const seekingText = p.seeking ? [pick(p.seeking), seekingWhen].filter(Boolean).join(' · ') : '';
   let photo = null;
   if (p.photo) {
     const img = el('img', {
@@ -1067,6 +1072,7 @@ function build(ctx) {
         { class: 'cl-hero-text' },
         el('h1', { class: 'cl-name', text: p.name }),
         el('p', { class: 'cl-title', text: pick(p.title) }),
+        seekingText && el('p', { class: 'cl-seeking' }, el('span', { class: 'cl-seeking-dot', 'aria-hidden': 'true' }), seekingText),
         el('p', { class: 'cl-tagline', text: pick(p.tagline) }),
         p.location && el('p', { class: 'cl-loc' }, el('span', { class: 'cl-pin', 'aria-hidden': 'true' }), pick(p.location)),
         el(
@@ -1162,7 +1168,20 @@ function build(ctx) {
       media = img;
       // Kareye yakın kapak (grafik) kırpılmaz: yüklenince oranı 16:9'dan belirgin dar ise tamamı gösterilir.
       const markContain = () => {
-        if (!project.coverCenter && img.naturalWidth && img.naturalHeight && img.naturalWidth / img.naturalHeight < 1.4) img.classList.add('is-contain');
+        if (!project.coverCenter && img.naturalWidth && img.naturalHeight && img.naturalWidth / img.naturalHeight < 1.4) {
+          img.classList.add('is-contain');
+          // Yan boşluklar görselin kendi zeminiyle dolsun: sol üst piksel (aynı köken; okunamazsa CSS'teki beyaz kalır)
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 1;
+            const g = canvas.getContext('2d', { willReadFrequently: true });
+            g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+            const [r, gr, b, a] = g.getImageData(0, 0, 1, 1).data;
+            if (a > 200) img.style.setProperty('--cl-cover-bg', `rgb(${r}, ${gr}, ${b})`);
+          } catch {
+            /* zemin beyaz kalır */
+          }
+        }
       };
       img.addEventListener('load', markContain, { once: true });
       if (img.complete) markContain();
@@ -1229,27 +1248,6 @@ function build(ctx) {
     }
     const noteId = (at) => `cl-note-${project.id}-${at}`;
 
-    // "Bağlantıyı kopyala": bu karta doğrudan açılan adres (?classic&proje=<id>). Durum metni e-posta kopyalamadaki gibi.
-    const linkStatus = el('span', { class: 'cl-link-status', role: 'status', 'aria-live': 'polite' });
-    let linkTimer = 0;
-    const copyLinkBtn = el('button', {
-      type: 'button',
-      class: 'cl-btn cl-btn--quiet',
-      'aria-label': `${pick(S.projects.copyLink)}: ${title}`,
-      text: pick(S.projects.copyLink),
-      onclick: () => {
-        const url = `${window.location.origin}${window.location.pathname}?classic&proje=${encodeURIComponent(project.id)}`;
-        copyText(url).then((ok) => {
-          linkStatus.textContent = pick(ok ? S.contact.copied : T.copyFailed);
-          linkStatus.classList.toggle('is-error', !ok);
-          clearTimeout(linkTimer);
-          linkTimer = setTimeout(() => {
-            linkStatus.textContent = '';
-          }, 2200);
-        });
-      },
-    });
-
     const card = rv(
       el(
         'article',
@@ -1263,7 +1261,7 @@ function build(ctx) {
           el(
             'p',
             { class: 'cl-date' },
-            i === 0 && el('span', { class: 'cl-date-new', text: pick(T.latest) }),
+            i === 0 && el('span', { class: 'cl-date-new', text: pick(project.pinned ? T.pinned : T.latest) }),
             el('time', { datetime: String(project.date || ''), text: projectDate(project.date, language) }),
           ),
         ),
@@ -1311,6 +1309,7 @@ function build(ctx) {
               }),
             ),
           tags.length > 0 && seq(el('ul', { class: 'cl-tags' }, tags.map(tagItem)), 120),
+          linkItems.length > 0 &&
           el(
             'div',
             { class: 'cl-linkbox' },
@@ -1323,7 +1322,6 @@ function build(ctx) {
                   if (item.note) link.setAttribute('aria-describedby', noteId(at));
                   return el('li', null, link);
                 }),
-                el('li', { class: 'cl-links-copy' }, copyLinkBtn, linkStatus),
               ),
               180,
             ),
@@ -1385,15 +1383,21 @@ function build(ctx) {
     const before = keep ? keep.getBoundingClientRect().top : 0;
     ctx.filter.key = next;
     let shown = 0;
+    let halves = []; // yarım genişlikteki görünür kartlar (öne çıkan kart tam genişliktir)
     for (const { node, keys } of cards) {
       const hide = Boolean(next) && !keys.has(next);
       node.hidden = hide;
+      node.classList.remove('cl-card--wide');
       if (hide) continue;
       shown += 1;
+      if (!node.classList.contains('cl-card--feat')) halves.push(node);
       // Yeniden görünen kart belirme sırasını beklemez; yarım kalmış belirme animasyonu baştan oynamaz.
       if (ctx.revealIn) ctx.revealIn(node);
       if (node.classList.contains('is-in')) node.classList.add('is-done');
     }
+    // İki sütunlu ızgarada son satırda tek kart kalırsa o kart tam genişliğe yayılır (sağ yarı boş kalmasın).
+    if (halves.length % 2 === 1) halves[halves.length - 1].classList.add('cl-card--wide');
+    halves = null;
     for (const { button, key: own } of filterButtons) button.setAttribute('aria-pressed', String(own === next));
     filterCount.textContent = shown === 1 ? pick(S.projects.showingOne) : pick(S.projects.showing).replace('{n}', String(shown));
     if (ctx.fitClamps) ctx.fitClamps(); // gizliyken ölçülemeyen özetler
@@ -1675,12 +1679,23 @@ function build(ctx) {
       el(
         'div',
         { class: 'cl-wrap cl-contact' },
-        el('p', { class: 'cl-contact-kicker', text: pick(T.contact) }),
-        el('h2', { id: 'cl-contact-h', class: 'cl-cta', text: pick(T.cta) }),
-        c.note && el('p', { class: 'cl-contact-note', text: pick(c.note) }),
-        c.email &&
-          el('p', { class: 'cl-mail-row' }, el('a', { class: 'cl-mail', href: safeUrl(`mailto:${c.email}`), text: c.email }), copyBtn, copyStatus),
-        contactLinks.length > 0 && seq(el('ul', { class: 'cl-actions' }, linkButtons(contactLinks, true)), 120),
+        // Geniş ekranda iki sütun: solda çağrı ve not, sağda e-posta ve bağlantılar (çerçeveli kutu)
+        el(
+          'div',
+          { class: 'cl-contact-main' },
+          el('p', { class: 'cl-contact-kicker', text: pick(T.contact) }),
+          el('h2', { id: 'cl-contact-h', class: 'cl-cta', text: pick(T.cta) }),
+          c.note && el('p', { class: 'cl-contact-note', text: pick(c.note) }),
+        ),
+        (c.email || contactLinks.length > 0) &&
+          el(
+            'div',
+            { class: 'cl-contact-side' },
+            seekingText && el('p', { class: 'cl-seeking' }, el('span', { class: 'cl-seeking-dot', 'aria-hidden': 'true' }), seekingText),
+            c.email &&
+              el('p', { class: 'cl-mail-row' }, el('a', { class: 'cl-mail', href: safeUrl(`mailto:${c.email}`), text: c.email }), copyBtn, copyStatus),
+            contactLinks.length > 0 && seq(el('ul', { class: 'cl-actions' }, linkButtons(contactLinks, true)), 120),
+          ),
       ),
     ),
   );
@@ -1790,6 +1805,7 @@ function build(ctx) {
           { class: 'cl-cv-id' },
           el('p', { class: 'cl-cv-name', role: 'heading', 'aria-level': '1', text: p.name }),
           el('p', { class: 'cl-cv-title', text: pick(p.title) }),
+          seekingText && el('p', { class: 'cl-cv-seeking', text: seekingText }),
           el(
             'ul',
             { class: 'cl-cv-contact' },
@@ -1803,7 +1819,7 @@ function build(ctx) {
       el(
         'div',
         { class: 'cl-cv-cols' },
-        // Hakkımda DOM'da ilk sırada (okuma sırası); ızgarada dar sütunun başına yerleşir.
+        // Hakkımda DOM'da ilk sırada (okuma sırası); ızgarada iki sütunun üstünde tam genişlikte durur.
         bio.length > 0 && el('div', { class: 'cl-cv-about' }, cvSection(pick(T.about), el('p', { class: 'cl-cv-note', text: bio[0] }))),
         el(
           'div',
@@ -1948,6 +1964,8 @@ export function createClassic(root) {
       // Dar ekranda etkin bağlantı şeridin içinde görünür kalsın.
       if (isCurrent) ctx.navList.scrollLeft = link.offsetLeft - (ctx.navList.clientWidth - link.offsetWidth) / 2;
     }
+    // Sayfanın başına dönülünce (etkin bölüm yok) şerit de başa döner: ilk bağlantılar görünür kalsın.
+    if (!current) ctx.navList.scrollLeft = 0;
   }
 
   // Kaydırma hızı: kaydırma olayları kare başına bir kez gelir; [zaman, konum] çiftleri, pencereden eski olan tek örnek taban kalır.

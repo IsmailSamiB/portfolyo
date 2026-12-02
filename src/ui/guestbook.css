@@ -90,6 +90,14 @@
   resize: vertical;
 }
 
+/* Dokunmatikte tek satırlık alan ve "Tekrar dene" düğmesi en az 44px */
+@media (pointer: coarse) {
+  .gb-input:not(.gb-textarea),
+  .gb-error-state .px-btn {
+    min-height: 44px;
+  }
+}
+
 .gb-input:focus-visible {
   outline: 3px solid var(--orange-dark);
   outline-offset: 2px;
@@ -549,10 +557,7 @@ body.is-classic .gb-layer {
 
 /* ---------- Klasik görünüm ---------- */
 
-#classic .cl > .cl-section--guestbook {
-  width: min(100% - 40px - var(--safe-l) - var(--safe-r), 1040px);
-  margin: 64px auto 0;
-}
+/* Genişlik, yan boşluk ve üst boşluk diğer bölümlerle ortak: classic.css (.cl-section--guestbook) */
 
 #classic .cl-gb {
   display: flex;
@@ -725,10 +730,6 @@ body.is-classic .gb-layer {
 }
 
 @media (max-width: 560px) {
-  #classic .cl > .cl-section--guestbook {
-    margin-top: 48px;
-  }
-
   #classic .gb-cards {
     grid-template-columns: 1fr;
   }

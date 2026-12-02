@@ -637,12 +637,64 @@ function stopAmbience() {
   }
 }
 
+// Yağmur: filtrelenmiş beyaz gürültü, çok kısık. Yalnızca ses açıkken (ambiyansla birlikte) çalar.
+let rainWanted = false;
+let rainNode = null; // { src, gain }
+
+function startRain() {
+  if (rainNode || !ctx) return;
+  const t = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = whiteBuf;
+  src.loop = true;
+  const hp = filter('highpass', 700, 0.4);
+  const lp = filter('lowpass', 3800, 0.3);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.setTargetAtTime(0.014, t, 1.5);
+  src.connect(hp);
+  hp.connect(lp);
+  lp.connect(gain);
+  gain.connect(ambBus);
+  src.start(t, Math.random() * 1.5);
+  rainNode = { src, gain };
+}
+
+function stopRain() {
+  if (!rainNode) return;
+  const old = rainNode;
+  rainNode = null;
+  try {
+    const t = ctx.currentTime;
+    old.gain.gain.cancelScheduledValues(t);
+    old.gain.gain.setTargetAtTime(0, t, 0.4);
+    old.src.stop(t + 2);
+    setTimeout(() => {
+      try {
+        old.gain.disconnect();
+      } catch {
+        // zaten kopmuş
+      }
+    }, 2300);
+  } catch {
+    // kaynak zaten durmuş olabilir
+  }
+}
+
 // İstek, susturma ve sekme görünürlüğüne göre ambiyansı başlat/durdur.
 function syncAmbience() {
   if (!ctx) return;
   const should = ambWanted && !readMuted() && !document.hidden;
   if (should) startAmbience();
   else stopAmbience();
+  if (should && rainWanted) startRain();
+  else stopRain();
+}
+
+// Pencerenin dışında yağmur yağarken hafif yağmur sesi (oda sahnesi çağırır)
+export function rain(on) {
+  rainWanted = Boolean(on);
+  syncAmbience();
 }
 
 export function ambience(on) {
