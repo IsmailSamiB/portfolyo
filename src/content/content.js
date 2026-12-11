@@ -5,7 +5,10 @@
 // Yetenek seviyeleri 1-5 arasıdır: 1 temel/öğreniyorum, 2 gelişiyor, 3 rahat kullanıyorum, 4 iyi, 5 çok iyi.
 // Projeler burada herhangi bir sırada durabilir; ekranda önce pinned: true olanlar, sonra tarihe göre
 // (yeniden eskiye) sıralanır (bkz. src/content/projects.js). date: 'YYYY-AA-GG'.
-// profile.seeking: klasik görünümün girişinde ve CV çıktısında "ne arıyorum" satırı.
+// profile.seeking: klasik görünümün girişinde "ne arıyorum" satırı (CV çıktısına basılmaz).
+// profile.cvSummary: yalnızca CV çıktısındaki (baskı) özet paragrafı; sitede bio kullanılır.
+// experience[].cvBullets (isteğe bağlı): CV çıktısında note yerine basılan maddeler [{ tr, en }, ...].
+// education[].cvPeriod (isteğe bağlı): CV çıktısında period yerine basılan tarih.
 // profile.seekingWhen (isteğe bağlı): yalnızca doluysa satırın sonuna eklenir, örn. { tr: '2027 yazı', en: 'summer 2027' }.
 
 export default {
@@ -29,6 +32,10 @@ export default {
         "Throughout my studies, I’ve looked for opportunities to learn through experience. In high school, my friends and I founded a UAV team, and at university I joined a club’s executive board and took part in sponsorship discussions. I spent the spring 2026 semester at Gdańsk University of Technology through Erasmus+.",
         "I work well with others and am open to learning new things. I’m still learning R and SQL, and I continue to build my knowledge through practical projects.",
       ],
+    },
+    cvSummary: {
+      tr: 'Eğitim hayatım boyunca kendimi geliştirebileceğim fırsatları değerlendirmeye önem verdim. İstatistik eğitimimi sürdürürken Erasmus deneyimi sayesinde farklı kültürlerle çalışma ve iletişim becerilerimi geliştirdim. Ekip çalışmasına uyum sağlayan, öğrenmeye açık ve sürekli gelişimi hedefleyen bir yapıya sahibim.',
+      en: 'Throughout my education I have made a point of taking opportunities to develop myself. While studying Statistics, my Erasmus experience helped me improve at working and communicating across cultures. I adapt well to teamwork, I am open to learning and I aim to keep improving.',
     },
     location: { tr: 'İstanbul, Türkiye', en: 'Istanbul, Türkiye' },
     cvUrl: { tr: './cv-tr.pdf', en: './cv-en.pdf' },
@@ -99,6 +106,7 @@ export default {
     },
     {
       id: 'pixel-oda',
+      cv: false, // tek sayfaya sığması için CV çıktısına girmez (sitede kalır)
       icon: 'home',
       date: '2026-10-03',
       title: { tr: 'Pixel Oda (bu site)', en: 'Pixel Room (this site)' },
@@ -214,6 +222,7 @@ export default {
     },
     {
       id: 'iha',
+      cv: false, // tek sayfaya sığması için CV çıktısına girmez (sitede kalır)
       icon: 'drone',
       date: '2023-08-01',
       title: { tr: 'İHA Takımı', en: 'UAV Team' },
@@ -277,6 +286,11 @@ export default {
         tr: 'Veri toplama, düzenleme, analiz ve görselleştirme; veri aktarımı ve küçük çaplı otomasyon. Ağırlıklı olarak Excel ve Python, temel düzeyde R ve SQL.',
         en: 'Data collection, cleaning, analysis and visualisation; data transfer and small automation tasks. Mostly Excel and Python, with R and SQL at a basic level.',
       },
+      cvBullets: [
+        { tr: 'Veri toplama, düzenleme, analiz ve görselleştirme çalışmalarında görev aldım.', en: 'Worked on data collection, cleaning, analysis and visualisation.' },
+        { tr: 'R, Python, SQL ve Excel kullanarak verileri derledim, kontrol ettim ve sunuma uygun hâle getirdim.', en: 'Compiled, checked and prepared data for presentation using R, Python, SQL and Excel.' },
+        { tr: 'Veri aktarımı ve küçük çaplı otomasyon çalışmalarında yer aldım.', en: 'Took part in data transfer and small-scale automation work.' },
+      ],
     },
     {
       period: { tr: 'Tem 2025 – Eyl 2025', en: 'Jul 2025 – Sep 2025' },
@@ -354,6 +368,7 @@ export default {
     },
     {
       period: { tr: '2026 Bahar', en: 'Spring 2026' },
+      cvPeriod: { tr: '2025-2026 Bahar Dönemi', en: 'Spring semester, 2025–2026' },
       title: { tr: 'Erasmus+ · Management', en: 'Erasmus+ · Management' },
       org: { tr: 'Gdańsk Teknik Üniversitesi', en: 'Gdańsk University of Technology' },
       logo: './assets/logos/gdansk.png',
