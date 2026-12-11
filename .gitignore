@@ -12,6 +12,8 @@ assets-src/
 
 # Yanlışlıkla girmesin: CV ve gizli anahtarlar
 *.pdf
+!public/cv-tr.pdf
+!public/cv-en.pdf
 *.pem
 *.key
 serviceAccount*.json

@@ -31,8 +31,7 @@ export default {
       ],
     },
     location: { tr: 'İstanbul, Türkiye', en: 'Istanbul, Türkiye' },
-    // CV PDF’leri hazır olunca geri eklenecek (düğme kendiliğinden görünür), örn:
-    // cvUrl: { tr: './cv-tr.pdf', en: './cv-en.pdf' },
+    cvUrl: { tr: './cv-tr.pdf', en: './cv-en.pdf' },
     photo: './assets/ui/photo.webp', // gerçek fotoğraf (klasik görünüm)
     portrait: './assets/ui/portrait.webp', // pixel portre (oyun içi)
     highlights: [
@@ -58,6 +57,12 @@ export default {
       icon: 'home',
       date: '2026-11-29',
       title: { tr: 'Mahallenin Genci', en: 'Mahallenin Genci' },
+      // CV çıktısı (classic.js: buildCv) için başlık ve tek cümlelik açıklama; sitede title ve summary kullanılır
+      cvTitle: { tr: 'Mahallenin Genci · Fountain Hackathon 2026 Birinciliği', en: 'Mahallenin Genci · Fountain Hackathon 2026, 1st place' },
+      cvSummary: {
+        tr: 'Duygu ile birlikte Fountain Hackathon 2026’da birincilik kazandığımız, yalnız yaşayan büyükleri günlük dış işleri için mahalledeki doğrulanmış üniversitelilerle buluşturan prototip.',
+        en: 'A prototype Duygu and I built at Fountain Hackathon 2026, where it won first place, connecting older people who live alone with verified students from their neighbourhood for everyday errands.',
+      },
       summary: {
         tr: 'Mahallenin Genci, Duygu ile birlikte Fountain Hackathon 2026 için geliştirdiğimiz ve birinci olduğumuz projemiz. Yalnız yaşayan büyüklerin günlük dış işlerini aynı mahalledeki doğrulanmış üniversitelilerle buluşturan tıklanabilir bir prototip: yaşlı kullanıcı ilaç, pazar ya da ağır poşet gibi ihtiyaçlarını sesle veya tek dokunuşla istiyor, mahalle genci yakındaki işleri tek yürüyüş turunda üstleniyor, uzaktaki aile ise süreci canlı haritada izleyip fişi görüyor. Kapıda gelen kişi ve kod doğrulanıyor, açık adres ve reçete teslimatta gencin ekranından siliniyor.',
         en: 'Mahallenin Genci is the project Duygu and I built for Fountain Hackathon 2026, where it won first place. It is a clickable prototype that connects older people who live alone with verified university students from their neighbourhood for everyday errands: older users ask for help with things like medicine, market shopping or heavy bags by voice or with a single tap, students take on nearby errands in one walking round, and family members living elsewhere follow along on a live map and see the receipt. The visitor and a door code are checked at the door, and the full address and prescription are removed from the student’s screen on delivery.',
@@ -194,6 +199,10 @@ export default {
       icon: 'trophy',
       date: '2025-09-01',
       title: { tr: 'Deptron — TEKNOFEST', en: 'Deptron — TEKNOFEST' },
+      cvSummary: {
+        tr: 'Yıldız Teknik Üniversitesi’nde otonom depo robotu üzerine çalışan takımın kuruluşunda yer aldım ve organizasyon ekibinde çalıştım; ilk yılımızda TEKNOFEST finalinde derece kazandık.',
+        en: 'I helped establish this Yıldız Technical University team working on an autonomous warehouse robot and worked on its organising team; we earned a placement in the TEKNOFEST finals in our first year.',
+      },
       summary: {
         tr: 'Deptron, Yıldız Teknik Üniversitesi’nde otonom depo robotu üzerine çalışan bir takım. Takımın kuruluşunda yer aldım ve Mart–Eylül 2025 arasında organizasyon ekibinde çalıştım; ilk yılımızda TEKNOFEST finalinde derece kazandık.',
         en: 'Deptron is a team at Yıldız Technical University working on an autonomous warehouse robot. I helped establish the team and worked on its organising team from March to September 2025; we earned a placement in the TEKNOFEST finals in our first year.',
@@ -273,6 +282,7 @@ export default {
       period: { tr: 'Tem 2025 – Eyl 2025', en: 'Jul 2025 – Sep 2025' },
       title: { tr: 'E-Ticaret Operasyon Destek', en: 'E-commerce Operations Support' },
       org: 'Tobacium',
+      cvCompact: true, // CV çıktısında açıklamasız tek satır
       note: {
         tr: 'Çeşitli e-ticaret platformlarında satış operasyonlarına destek; Excel ve Office araçlarıyla operasyon takibi.',
         en: 'Supported sales operations on several e-commerce platforms; tracked operations with Excel and Office tools.',
@@ -282,6 +292,7 @@ export default {
       period: { tr: '2023 – 2025 · yarı zamanlı', en: '2023 – 2025 · part-time' },
       title: { tr: 'Etkinlik ve Operasyon Destek', en: 'Event & Operations Support' },
       org: { tr: 'Çeşitli işletmeler', en: 'Various venues' },
+      cvCompact: true,
       note: {
         tr: 'Garsonluk, runnerlık, bulaşıkçılık, bilet okuma. Yoğun tempoya uyum ve insan ilişkileri konusunda çok şey öğretti.',
         en: 'Waiting tables, working as a runner, dishwashing, ticket scanning. Taught me a lot about working under pressure and with people.',
@@ -354,6 +365,7 @@ export default {
   ],
 
   certificates: [
+    { tr: 'Meta × YTÜ Startup House – AI 101 Eğitim Serisi (2026)', en: 'Meta × YTU Startup House – AI 101 Training Series (2026)' },
     { tr: 'Entegra Kullanım Sertifikası', en: 'Entegra User Certificate' },
     { tr: 'Garanti BBVA Genç Yeni Nesil Kariyer Okulu – Teknoloji Serisi', en: 'Garanti BBVA Young New Generation Career School – Technology Series' },
     { tr: 'İHA Pilotu Sertifikası', en: 'UAV Pilot Certificate' },

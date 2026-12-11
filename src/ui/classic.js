@@ -1722,7 +1722,7 @@ function build(ctx) {
   // Yalnızca baskıda görünür (classic.css: .cl-cv); ekranda display: none olduğu için erişilebilirlik ağacında da yoktur.
   // DOM sırası okuma sırasıdır (başvuru sistemleri metni düz okur): kimlik, ana sütun, yan sütun, site adresi.
   // İçerik seçilerek kısaltılır: Hakkımda'nın ilk paragrafı, proje özetlerinin baştaki cümleleri (cvShort),
-  // proje başına tek bağlantı (kaynak kod, yoksa demo). Bulgular, sayı kutuları, galeri ve lejant basılmaz.
+  // projelerde yalnızca başlık, tarih ve açıklama. Etiketler, bağlantılar, bulgular, sayı kutuları, galeri ve lejant basılmaz.
   function cvSection(title, body) {
     return el('section', { class: 'cl-cv-sec' }, el('h2', { class: 'cl-cv-h', text: title }), body);
   }
@@ -1764,19 +1764,18 @@ function build(ctx) {
 
   function buildCv() {
     const bio = toParagraphs(p.bio, pick);
-    const cvProjects = projects.map((project) => {
-      const links = project.links || {};
-      const url = links.source ? pick(links.source) : links.demo ? pick(links.demo) : '';
-      const tags = (project.tags || []).map((tag) => pick(tag)).filter(Boolean);
-      return cvItem(
-        pick(project.title),
-        null,
-        projectDate(project.date, language),
-        el('p', { class: 'cl-cv-note', text: cvShort(pick(project.summary), CV_SUMMARY_MAX) }),
-        tags.length > 0 && el('p', { class: 'cl-cv-meta', text: tags.join(' · ') }),
-        url && el('p', { class: 'cl-cv-meta' }, `${pick(links.source ? T.source : T.demo)}: `, cvLink(url)),
+    // Proje: başlık (cvTitle varsa o), tarih ve tek cümlelik açıklama (cvSummary varsa o, yoksa özetin ilk cümlesi).
+    // Etiket ve bağlantı satırı basılmaz; cv: false olan proje CV'ye girmez (sitede kalır).
+    const cvProjects = projects
+      .filter((project) => project.cv !== false)
+      .map((project) =>
+        cvItem(
+          pick(project.cvTitle || project.title),
+          null,
+          projectDate(project.date, language),
+          el('p', { class: 'cl-cv-note', text: project.cvSummary ? pick(project.cvSummary) : cvShort(pick(project.summary), CV_SUMMARY_MAX) }),
+        ),
       );
-    });
     const cvActivities = activities.map((item) => {
       const roles = Array.isArray(item.roles) ? item.roles.filter(Boolean) : [];
       return cvItem(
@@ -1793,6 +1792,8 @@ function build(ctx) {
       );
     });
     const full = (item) => cvItem(pick(item.title), item.org && pick(item.org), pick(item.period), item.note && el('p', { class: 'cl-cv-note', text: pick(item.note) }));
+    // cvCompact: CV'de açıklamasız tek satır (başlık · kurum, tarih); sitede tam metin kalır.
+    const cvExperience = (item) => (item.cvCompact ? cvItem(pick(item.title), item.org && pick(item.org), pick(item.period)) : full(item));
 
     return el(
       'div',
@@ -1824,14 +1825,15 @@ function build(ctx) {
         el(
           'div',
           { class: 'cl-cv-main' },
-          experience.length > 0 && cvSection(pick(T.experience), el('ul', { class: 'cl-cv-list' }, experience.map(full))),
+          experience.length > 0 && cvSection(pick(T.experience), el('ul', { class: 'cl-cv-list' }, experience.map(cvExperience))),
           cvProjects.length > 0 && cvSection(pick(T.projects), el('ul', { class: 'cl-cv-list' }, cvProjects)),
           cvActivities.length > 0 && cvSection(pick(T.activitiesTitle), el('ul', { class: 'cl-cv-list' }, cvActivities)),
         ),
         el(
           'div',
           { class: 'cl-cv-side' },
-          education.length > 0 && cvSection(pick(T.education), el('ul', { class: 'cl-cv-list' }, education.map(full))),
+          // Eğitim: başlık, kurum ve tarih (notlar sitede kalır; tek sayfaya sığması için basılmaz)
+          education.length > 0 && cvSection(pick(T.education), el('ul', { class: 'cl-cv-list' }, education.map((item) => cvItem(pick(item.title), item.org && pick(item.org), pick(item.period))))),
           skills.length > 0 &&
             cvSection(
               pick(T.skills),
