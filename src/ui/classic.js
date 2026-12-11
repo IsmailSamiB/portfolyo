@@ -1752,14 +1752,16 @@ function build(ctx) {
 
   function buildCv() {
     // Proje: başlık (cvTitle varsa o), tarih ve tek cümlelik açıklama (cvSummary varsa o, yoksa özetin ilk cümlesi).
-    // Etiket ve bağlantı satırı basılmaz; cv: false olan proje CV'ye girmez (sitede kalır).
+    // Etiket ve bağlantı satırı basılmaz; cvCompact olan proje açıklamasız tek satır basılır; cv: false olan proje CV'ye girmez (sitede kalır).
     const cvProjects = projects
       .filter((project) => project.cv !== false)
       .map((project) =>
         cvItem(
           pick(project.cvTitle || project.title),
           projectDate(project.date, language),
-          el('p', { class: 'cl-cv-note', text: project.cvSummary ? pick(project.cvSummary) : cvShort(pick(project.summary), CV_SUMMARY_MAX) }),
+          project.cvCompact
+            ? null
+            : el('p', { class: 'cl-cv-note', text: project.cvSummary ? pick(project.cvSummary) : cvShort(pick(project.summary), CV_SUMMARY_MAX) }),
         ),
       );
     // Deneyim: cvBullets varsa maddeler, yoksa not tek madde; cvCompact ise açıklamasız tek satır (sitede tam metin kalır).

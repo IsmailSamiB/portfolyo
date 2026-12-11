@@ -123,6 +123,7 @@ export default {
       icon: 'book',
       date: '2026-10-02',
       title: { tr: 'Ders Asistanı', en: 'Study Assistant' },
+      cvCompact: true, // CV çıktısında açıklamasız tek satır (sitede tam metin kalır)
       summary: {
         tr: 'Ders Asistanı, PDF, fotoğraf veya metin biçimindeki ders notlarını konu anlatımına ve çalışma materyallerine dönüştüren bir Android uygulaması. Konu testleri, bilgi kartları, günlük tekrarlar, yanlışlar defteri, sınav geri sayımı ve çalışma serisiyle öğrenme sürecini destekliyor. Veriler herhangi bir sunucuya gönderilmiyor, telefonda tutuluyor.',
         en: 'Study Assistant is an Android app that turns lecture notes in PDF, photo or text format into explanations and study materials. It supports studying with topic tests, flashcards, daily reviews, a mistake log, an exam countdown and study streaks. All data stays on the phone rather than being stored on a server.',
